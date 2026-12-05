@@ -59,6 +59,11 @@ export interface Repositories {
   diaries: PlantChildRepository<DiaryEntry>
   photos: PlantChildRepository<DiaryPhoto>
   careEvents: PlantChildRepository<CareEvent>
-  lightPresets: PlantChildRepository<LightPreset>
+  lightPresets: PlantChildRepository<LightPreset> & {
+    relinkOrphan(
+      expected: LightPreset,
+      target: Pick<Plant, 'id' | 'name'>,
+    ): Promise<LightPreset>
+  }
   queries: PlantQueries
 }

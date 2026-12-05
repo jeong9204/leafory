@@ -9,15 +9,16 @@ import { useRepositoryQuery } from '../hooks/useRepositoryQuery'
 
 type Archive = Awaited<ReturnType<typeof exportRecoveryArchive>>
 
-/** This is a read-only evidence export, not a restore or automatic repair. */
 export function RecoveryCard({
   busy,
-  onBusy,
+  beginOperation,
+  endOperation,
 }: {
   busy: boolean
-  onBusy: (value: string) => void
+  beginOperation: (message: string) => boolean
+  endOperation: () => void
 }) {
-  const { repositories } = useRepositories()
+  const { repositories, invalidate } = useRepositories()
   const query = useCallback(
     () => repositories.backup.snapshot(),
     [repositories],
@@ -26,8 +27,12 @@ export function RecoveryCard({
   const [acknowledged, setAcknowledged] = useState(false)
   const [archive, setArchive] = useState<Archive>()
   const [error, setError] = useState('')
+  const [presetId, setPresetId] = useState('')
+  const [plantId, setPlantId] = useState('')
+  const [savedArchive, setSavedArchive] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [success, setSuccess] = useState('')
   const link = useRef<HTMLAnchorElement>(null)
-  const lock = useRef(false)
   useEffect(() => {
     if (!archive) return
     const url = URL.createObjectURL(archive.blob)
@@ -37,21 +42,60 @@ export function RecoveryCard({
   if (result.status !== 'success') return null
   const orphans = orphanedPresets(result.data)
   const issues = relationIssueCount(result.data)
-  if (!issues) return null
+  if (!issues && !success) return null
+  const candidates = archive?.presets.filter((preset) =>
+    orphans.some((orphan) => orphan.id === preset.id),
+  )
+  const preset = candidates?.find((item) => item.id === presetId)
+  const plant = result.data.plants.find((item) => item.id === plantId)
   async function makeArchive() {
-    if (busy || lock.current || !acknowledged) return
-    lock.current = true
-    onBusy('복구 자료를 만들고 있어요…')
+    if (!acknowledged || !beginOperation('복구 자료를 만들고 있어요…')) return
     setError('')
+    setSuccess('')
+    setSavedArchive(false)
+    setConfirmed(false)
+    setPresetId('')
+    setPlantId('')
+    setArchive(undefined)
     try {
       setArchive(await exportRecoveryArchive(repositories))
     } catch {
       setError('복구 자료를 만들지 못했어요. 원본 데이터는 변경되지 않았어요.')
     } finally {
-      lock.current = false
-      onBusy('')
+      endOperation()
     }
   }
+  async function relink() {
+    if (
+      !acknowledged ||
+      !savedArchive ||
+      !confirmed ||
+      !preset ||
+      !plant ||
+      !beginOperation('즐겨찾기 연결을 저장하고 있어요…')
+    )
+      return
+    setError('')
+    setSuccess('')
+    try {
+      await repositories.lightPresets.relinkOrphan(preset, plant)
+      setPresetId('')
+      setPlantId('')
+      setConfirmed(false)
+      setSuccess(
+        '선택한 즐겨찾기를 연결했어요. 일반 ZIP 백업을 다시 만들어 보세요.',
+      )
+    } catch {
+      setConfirmed(false)
+      setError(
+        '연결을 저장하지 못했어요. 데이터를 새로 확인하고 다시 시도해 주세요.',
+      )
+    } finally {
+      invalidate()
+      endOperation()
+    }
+  }
+  if (!issues) return <p role="status">{success}</p>
   return (
     <section className="backup-card surface" aria-labelledby="recovery-title">
       <h2 id="recovery-title">연결 확인이 필요한 데이터</h2>
@@ -92,6 +136,80 @@ export function RecoveryCard({
           </a>
         </p>
       )}
+      {acknowledged &&
+        Boolean(candidates?.length) &&
+        result.data.plants.length > 0 && (
+          <fieldset disabled={busy}>
+            <legend>즐겨찾기 연결 복구</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={savedArchive}
+                onChange={(event) => {
+                  setSavedArchive(event.target.checked)
+                  setConfirmed(false)
+                }}
+              />{' '}
+              복구 자료 파일을 안전한 곳에 저장했어요.
+            </label>
+            <label>
+              연결할 즐겨찾기
+              <select
+                value={presetId}
+                disabled={!savedArchive}
+                onChange={(event) => {
+                  setPresetId(event.target.value)
+                  setConfirmed(false)
+                }}
+              >
+                <option value="">즐겨찾기 선택</option>
+                {candidates?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.durationMinutes}분 ·{' '}
+                    {item.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              연결할 식물
+              <select
+                value={plantId}
+                disabled={!savedArchive}
+                onChange={(event) => {
+                  setPlantId(event.target.value)
+                  setConfirmed(false)
+                }}
+              >
+                <option value="">식물 선택</option>
+                {result.data.plants.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {preset && plant && savedArchive && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                />{' '}
+                {preset.name} 즐겨찾기를 {plant.name}에 연결할게요.
+              </label>
+            )}
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={!preset || !plant || !savedArchive || !confirmed}
+              onClick={() => void relink()}
+            >
+              연결 저장
+            </button>
+          </fieldset>
+        )}
+      {success && <p role="status">{success}</p>}
       {error && <p role="alert">{error}</p>}
     </section>
   )

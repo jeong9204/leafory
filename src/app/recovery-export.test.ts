@@ -73,6 +73,59 @@ describe('관계 오류의 비파괴 복구 자료', () => {
       await expect(prepareBackup(archive.blob)).rejects.toThrow()
       expect(await repos.backup.snapshot()).toEqual(before)
       expect(await repos.lightTimer.get()).toEqual(timer)
+
+      const [orphan] = archive.presets
+      const target = await repos.plants.create({
+        name: '복구 대상 합성 식물',
+        status: 'healthy',
+      })
+      const snapshot = await repos.backup.snapshot()
+
+      await expect(
+        repos.lightPresets.relinkOrphan(orphan, {
+          ...target,
+          name: '이전 이름',
+        }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' })
+      await expect(
+        repos.lightPresets.relinkOrphan(orphan, {
+          ...target,
+          id: crypto.randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' })
+      await expect(
+        repos.lightPresets.relinkOrphan(
+          { ...orphan, durationMinutes: 1 },
+          target,
+        ),
+      ).rejects.toMatchObject({ code: 'CONFLICT' })
+      await expect(
+        repos.lightPresets.relinkOrphan(
+          { ...orphan, plantId: plant.id },
+          target,
+        ),
+      ).rejects.toMatchObject({ code: 'CONFLICT' })
+      expect(await repos.backup.snapshot()).toEqual(snapshot)
+      const recovered = await repos.lightPresets.relinkOrphan(orphan, target)
+      expect(recovered).toMatchObject({
+        id: orphan.id,
+        createdAt: orphan.createdAt,
+        name: orphan.name,
+        durationMinutes: orphan.durationMinutes,
+        plantId: target.id,
+      })
+      await expect(
+        repos.lightPresets.relinkOrphan(orphan, target),
+      ).rejects.toMatchObject({ code: 'CONFLICT' })
+      expect(await repos.backup.snapshot()).toEqual({
+        ...snapshot,
+        lightPresets: [recovered],
+      })
+      expect(await repos.lightTimer.get()).toEqual(timer)
+      const normalBackup = await exportBackup(repos)
+      await expect(prepareBackup(normalBackup.blob)).resolves.toMatchObject({
+        data: { lightPresets: [recovered] },
+      })
     } finally {
       await db.delete()
     }

@@ -52,6 +52,7 @@
     { "source": "/calendar", "destination": "/index.html" },
     { "source": "/records", "destination": "/index.html" },
     { "source": "/backup", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" },
     { "source": "/install", "destination": "/index.html" }
   ]
 }

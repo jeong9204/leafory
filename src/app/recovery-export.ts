@@ -74,6 +74,7 @@ export async function exportRecoveryArchive(
   if (zipped.byteLength > MAX_BACKUP_BYTES)
     throw new Error('복구 파일이 100MiB 제한을 초과해요.')
   return {
+    presets: orphanedPresets(data),
     blob: new Blob([new Uint8Array(zipped)], { type: 'application/zip' }),
     filename: `leafory-recovery-${now.toISOString().replace(/[:.]/g, '-')}.zip`,
   }

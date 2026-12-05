@@ -344,6 +344,39 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     lightPresets: {
       ...lightPresets,
       listByPlant: listByPlant(db.lightPresets, newest),
+      relinkOrphan: (expected, target) =>
+        write(async () => {
+          validateLightPreset(expected)
+          validateUuid(target.id, 'plantId')
+          const current = await db.lightPresets.get(expected.id)
+          if (
+            !current ||
+            current.plantId !== expected.plantId ||
+            current.name !== expected.name ||
+            current.durationMinutes !== expected.durationMinutes ||
+            current.createdAt !== expected.createdAt ||
+            current.updatedAt !== expected.updatedAt ||
+            (await db.plants.get(current.plantId))
+          )
+            throw new RepositoryError(
+              'CONFLICT',
+              '즐겨찾기 상태가 변경됐습니다.',
+            )
+          const plant = await db.plants.get(target.id)
+          if (!plant || plant.name !== target.name)
+            throw new RepositoryError(
+              'CONFLICT',
+              '선택한 식물 상태가 변경됐습니다.',
+            )
+          const value = {
+            ...current,
+            plantId: plant.id,
+            updatedAt: new Date().toISOString(),
+          }
+          validateLightPreset(value)
+          await db.lightPresets.put(value)
+          return value
+        }),
     },
     queries: {
       recentTimeline: (plantId, limit = 20) =>

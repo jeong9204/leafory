@@ -48,6 +48,7 @@ describe('Vercel Preview 설정 계약', () => {
       '/calendar?date=2026-10-27&plant=example',
       '/records',
       '/backup',
+      '/settings',
       '/install',
     ])
       expect(destination(path)).toBe('/index.html')

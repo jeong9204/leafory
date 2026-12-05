@@ -100,10 +100,18 @@ export function BackupPage() {
       cancel.current?.focus()
     } else dialog.current?.close()
   }, [open])
-  async function makeBackup() {
-    if (lock.current) return
+  function beginOperation(message: string) {
+    if (lock.current) return false
     lock.current = true
-    setBusy('백업 파일을 만들고 있어요…')
+    setBusy(message)
+    return true
+  }
+  function endOperation() {
+    lock.current = false
+    setBusy('')
+  }
+  async function makeBackup() {
+    if (!beginOperation('백업 파일을 만들고 있어요…')) return
     setError('')
     setSuccess('')
     try {
@@ -111,16 +119,13 @@ export function BackupPage() {
     } catch (cause) {
       setError(backupErrorMessage(cause))
     } finally {
-      lock.current = false
-      setBusy('')
+      endOperation()
     }
   }
   async function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
-    if (!selected || lock.current) return
-    lock.current = true
-    setBusy('백업 파일을 검증하고 있어요…')
+    if (!selected || !beginOperation('백업 파일을 검증하고 있어요…')) return
     setError('')
     setSuccess('')
     setPrepared(undefined)
@@ -131,14 +136,15 @@ export function BackupPage() {
     } catch (cause) {
       setError(backupErrorMessage(cause))
     } finally {
-      lock.current = false
-      setBusy('')
+      endOperation()
     }
   }
   async function confirmRestore() {
-    if (!prepared || lock.current) return
-    lock.current = true
-    setBusy('현재 데이터와 저장 공간을 확인하고 있어요…')
+    if (
+      !prepared ||
+      !beginOperation('현재 데이터와 저장 공간을 확인하고 있어요…')
+    )
+      return
     setError('')
     setCapacity('')
     setAgree(false)
@@ -161,8 +167,7 @@ export function BackupPage() {
     } catch (cause) {
       setError(backupErrorMessage(cause))
     } finally {
-      lock.current = false
-      setBusy('')
+      endOperation()
     }
   }
   function close() {
@@ -171,9 +176,8 @@ export function BackupPage() {
     restoreButton.current?.focus()
   }
   async function replace() {
-    if (!prepared || !agree || lock.current) return
-    lock.current = true
-    setBusy('데이터를 복원하고 있어요…')
+    if (!prepared || !agree || !beginOperation('데이터를 복원하고 있어요…'))
+      return
     setError('')
     setSuccess('')
     try {
@@ -188,8 +192,7 @@ export function BackupPage() {
       setOpen(false)
       setError(backupErrorMessage(cause))
     } finally {
-      lock.current = false
-      setBusy('')
+      endOperation()
     }
   }
   return (
@@ -204,7 +207,11 @@ export function BackupPage() {
         </div>
       </header>
       {guard}
-      <RecoveryCard busy={Boolean(busy)} onBusy={setBusy} />
+      <RecoveryCard
+        busy={Boolean(busy)}
+        beginOperation={beginOperation}
+        endOperation={endOperation}
+      />
       <section className="backup-card surface" aria-labelledby="backup-current">
         <h2 id="backup-current">
           <Archive aria-hidden="true" />이 기기의 기록
