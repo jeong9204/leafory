@@ -4,7 +4,11 @@ import { Blob as NodeBlob } from 'node:buffer'
 import { act, fireEvent, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderApp, testDatabase } from '../test/render-app'
+import {
+  mockWaitingPwaUpdate,
+  renderApp,
+  testDatabase,
+} from '../test/render-app'
 import { preparePlantPhoto } from '../lib/plant-photo'
 vi.mock('../lib/plant-photo', async (original) => ({
   ...(await original<typeof import('../lib/plant-photo')>()),
@@ -107,6 +111,7 @@ describe('사진 일기 UI', () => {
     )
   })
   it('저장 실패 시 입력과 사진을 유지하며 반복 제출을 막는다', async () => {
+    const activate = mockWaitingPwaUpdate()
     const user = userEvent.setup()
     await editor()
     await user.type(screen.getByLabelText(/제목/), '유지할 일기')
@@ -129,6 +134,13 @@ describe('사진 일기 UI', () => {
     fireEvent.submit(screen.getByRole('form'))
     expect(spy).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: '저장 중…' })).toBeDisabled()
+    const update = await screen.findByRole('button', { name: '업데이트 적용' })
+    expect(update).toBeDisabled()
+    fireEvent.click(update)
+    expect(activate).not.toHaveBeenCalled()
+    const reload = new Event('beforeunload', { cancelable: true })
+    expect(window.dispatchEvent(reload)).toBe(false)
+    expect(reload.defaultPrevented).toBe(true)
     await act(async () => release())
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '입력 내용과 사진을 유지',

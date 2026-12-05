@@ -11,6 +11,76 @@ type CheckState =
   | 'failed'
   | 'unsupported'
 
+const precacheFailure = '업데이트를 준비하지 못했어요. 다시 확인해 주세요.'
+
+const localDateTime = new Intl.DateTimeFormat('ko-KR', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+})
+
+function BuildDetails() {
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
+    'idle',
+  )
+  const buildTime = new Date(__BUILD_TIME__)
+  const buildInfo = [
+    `Leafory v${__APP_VERSION__}`,
+    `빌드 ID: ${__BUILD_ID__}`,
+    `커밋: ${__COMMIT_SHA__}`,
+    `빌드 시각: ${__BUILD_TIME__}`,
+  ].join('\n')
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(buildInfo)
+      setCopyState('copied')
+    } catch {
+      setCopyState('failed')
+    }
+  }
+
+  return (
+    <details className="pwa-build-details">
+      <summary>빌드 정보 보기</summary>
+      <dl>
+        <div>
+          <dt>커밋</dt>
+          <dd>
+            <code>{__COMMIT_SHA__.slice(0, 7)}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>빌드 시각</dt>
+          <dd>
+            <time dateTime={__BUILD_TIME__}>
+              {localDateTime.format(buildTime)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+      <button
+        type="button"
+        className="pwa-info-secondary"
+        onClick={() => void copy()}
+      >
+        전체 빌드 정보 복사
+      </button>
+      {copyState === 'copied' && <p role="status">빌드 정보를 복사했어요.</p>}
+      {copyState === 'failed' && (
+        <label className="pwa-copy-fallback">
+          자동으로 복사하지 못했어요. 아래 정보를 선택해 복사해 주세요.
+          <textarea
+            aria-label="전체 빌드 정보"
+            readOnly
+            rows={4}
+            value={buildInfo}
+          />
+        </label>
+      )}
+    </details>
+  )
+}
+
 function supported() {
   const native = Boolean(
     (
@@ -143,9 +213,10 @@ export function PwaStatus({
           if (!alive.current) return
           if (worker.state === 'redundant') {
             setStatus('failed')
-            setError('업데이트를 준비하지 못했어요. 다시 확인해 주세요.')
+            setError(precacheFailure)
           }
           if (worker.state === 'installed' && sw.controller) {
+            setError((message) => (message === precacheFailure ? '' : message))
             setWaiting(worker)
             setStatus('available')
             setDismissed(false)
@@ -219,52 +290,63 @@ export function PwaStatus({
   if (!showInfo && !showBanner) return null
   return (
     <aside
-      className="pwa-status"
+      className={showInfo ? 'pwa-status pwa-app-info' : 'pwa-status'}
       aria-label={showInfo ? '앱 정보' : '앱 연결 및 업데이트'}
     >
       {showInfo && (
         <>
           <h1>앱 정보</h1>
-          <p>
-            <img src="/icons/icon-192.png" width="48" height="48" alt="" />{' '}
-            Leafory
-          </p>
-          <p>
-            웹 버전 {__APP_VERSION__} · 빌드 {__BUILD_ID__}
-          </p>
-          <details>
-            <summary>빌드 정보 보기</summary>
-            <p>커밋 {__COMMIT_SHA__}</p>
-            <p>빌드 시각 {__BUILD_TIME__}</p>
-          </details>
-          <p>
-            마지막 확인:{' '}
-            {checkedAt
-              ? checkedAt.toLocaleString('ko-KR')
-              : '아직 확인하지 않았어요.'}
-          </p>
-          <p role="status">{applying ? '업데이트 적용 중' : labels[status]}</p>
-          <p>새로운 버전이 있는지 확인해요.</p>
-          <button
-            type="button"
-            disabled={
-              status === 'checking' || applying || status === 'unsupported'
-            }
-            onClick={() => void check(true)}
-          >
-            업데이트 확인
-          </button>
-          <p>현재 앱 화면을 다시 불러와요.</p>
-          <button
-            type="button"
-            disabled={applying}
-            onClick={() => {
-              if (safe()) window.location.reload()
-              else setError('진행 중인 작업을 마친 뒤 새로고침해 주세요.')
-            }}
-          >
-            앱 새로고침
-          </button>
+          <div className="pwa-app-identity">
+            <img src="/icons/icon-192.png" width="48" height="48" alt="" />
+            <div>
+              <p className="pwa-app-name">Leafory</p>
+              <p className="pwa-app-version">v{__APP_VERSION__}</p>
+            </div>
+          </div>
+          <div className="pwa-app-state">
+            <p role="status">
+              {applying ? '업데이트 적용 중' : labels[status]}
+            </p>
+            <p>
+              마지막 확인:{' '}
+              {checkedAt ? (
+                <time dateTime={checkedAt.toISOString()}>
+                  {localDateTime.format(checkedAt)}
+                </time>
+              ) : (
+                '아직 확인하지 않았어요.'
+              )}
+            </p>
+          </div>
+          <div className="pwa-info-actions">
+            <div>
+              <button
+                type="button"
+                disabled={
+                  status === 'checking' || applying || status === 'unsupported'
+                }
+                onClick={() => void check(true)}
+              >
+                업데이트 확인
+              </button>
+              <p>새 버전을 확인해요.</p>
+            </div>
+            <div>
+              <button
+                type="button"
+                className="pwa-info-secondary"
+                disabled={applying}
+                onClick={() => {
+                  if (safe()) window.location.reload()
+                  else setError('진행 중인 작업을 마친 뒤 새로고침해 주세요.')
+                }}
+              >
+                앱 새로고침
+              </button>
+              <p>화면을 다시 불러와요.</p>
+            </div>
+          </div>
+          <BuildDetails />
         </>
       )}
       {!online && !showInfo && (

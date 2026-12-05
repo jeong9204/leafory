@@ -3,7 +3,11 @@ import { Blob as NodeBlob } from 'node:buffer'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderApp, testDatabase } from '../test/render-app'
+import {
+  mockWaitingPwaUpdate,
+  renderApp,
+  testDatabase,
+} from '../test/render-app'
 import { exportBackup, prepareBackup } from '../app/backup-service'
 import { snapshotCounts } from '../domain/backup'
 import type { PreparedBackup } from '../app/backup-service'
@@ -88,6 +92,7 @@ describe('백업 관리 UI', () => {
     expect(await context.repos.plants.list()).toHaveLength(2)
   })
   it('동의 후 전체 교체하고 중복 복원을 막으며 통계를 갱신한다', async () => {
+    const activate = mockWaitingPwaUpdate()
     const user = await select()
     await user.click(screen.getByRole('button', { name: '복원 내용 확인' }))
     await screen.findByRole('dialog')
@@ -108,6 +113,13 @@ describe('백업 관리 UI', () => {
     fireEvent.click(replace)
     expect(spy).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: '복원 중…' })).toBeDisabled()
+    const update = await screen.findByRole('button', { name: '업데이트 적용' })
+    expect(update).toBeDisabled()
+    fireEvent.click(update)
+    expect(activate).not.toHaveBeenCalled()
+    const reload = new Event('beforeunload', { cancelable: true })
+    expect(window.dispatchEvent(reload)).toBe(false)
+    expect(reload.defaultPrevented).toBe(true)
     await act(async () => release())
     expect(await screen.findByText(/복원을 완료했어요/)).toBeInTheDocument()
     expect((await context.repos.plants.list()).map((p) => p.name)).toEqual([

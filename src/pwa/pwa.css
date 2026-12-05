@@ -29,6 +29,95 @@
     outline: 2px solid var(--color-forest);
     outline-offset: 3px;
   }
+  .pwa-status.pwa-app-info {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    font-size: 13px;
+  }
+  .pwa-app-info h1 {
+    color: var(--ui-ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .pwa-app-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pwa-app-identity img {
+    flex: none;
+    border-radius: 10px;
+  }
+  .pwa-app-name {
+    color: var(--ui-ink);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .pwa-app-version {
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pwa-app-state [role='status'] {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .pwa-info-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pwa-app-info .pwa-info-actions button {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding-inline: 6px;
+  }
+  .pwa-info-actions p {
+    margin-top: 7px;
+    line-height: 1.45;
+  }
+  .subpage-shell .pwa-app-info button.pwa-info-secondary {
+    border: 1px solid var(--ui-wood);
+    background: var(--ui-surface);
+    color: var(--ui-wood);
+  }
+  .pwa-build-details {
+    border-top: 1px solid var(--ui-border);
+  }
+  .pwa-build-details summary {
+    width: fit-content;
+    min-height: 44px;
+    padding-block: 11px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .pwa-build-details summary:focus-visible {
+    outline: 2px solid var(--ui-olive);
+    outline-offset: 2px;
+  }
+  .pwa-build-details dl div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+  .pwa-build-details dt {
+    font-weight: 600;
+  }
+  .pwa-copy-fallback {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .pwa-copy-fallback textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    background: var(--ui-surface);
+    padding: 6px;
+  }
   .install-page {
     padding: max(24px, env(safe-area-inset-top)) 16px 0;
   }

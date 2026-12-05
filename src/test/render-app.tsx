@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { render } from '@testing-library/react'
+import { onTestFinished, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import App from '../App'
 import { routes } from '../app/routes'
@@ -19,6 +20,33 @@ export function renderApp(repositories: Repositories, path = '/') {
     </RepositoryProvider>,
   )
 }
+export function mockWaitingPwaUpdate() {
+  const postMessage = vi.fn()
+  const registration = Object.assign(new EventTarget(), {
+    waiting: { postMessage },
+    installing: null,
+    update: async () => {},
+  })
+  const original = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker')
+  vi.stubEnv('PROD', true)
+  vi.stubGlobal('isSecureContext', true)
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: Object.assign(new EventTarget(), {
+      controller: {},
+      register: async () => registration,
+      ready: Promise.resolve(registration),
+    }),
+  })
+  onTestFinished(() => {
+    if (original) Object.defineProperty(navigator, 'serviceWorker', original)
+    else Reflect.deleteProperty(navigator, 'serviceWorker')
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+  return postMessage
+}
+
 export const fixtureIds = [
   'c13d892e-140d-491a-8087-a8bcd80bab01',
   'c13d892e-140d-491a-8087-a8bcd80bab02',

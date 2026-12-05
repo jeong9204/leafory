@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PwaStatus } from './PwaStatus'
@@ -72,6 +72,70 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
 })
 
 describe('앱 정보와 수동 업데이트 확인', () => {
+  it('기본으로 접혀 있고 짧은 SHA만 표시하며 요청 시 전체 정보를 복사한다', async () => {
+    const user = userEvent.setup()
+    const copy = vi.spyOn(navigator.clipboard, 'writeText')
+    render(<PwaStatus canUpdate showInfo />)
+    await screen.findByRole('button', { name: '업데이트 적용' })
+    const summary = screen.getByText('빌드 정보 보기')
+    const details = summary.closest('details')!
+    expect(details).not.toHaveAttribute('open')
+    expect(screen.getByText(`v${__APP_VERSION__}`)).toBeVisible()
+    await user.click(summary)
+    expect(details).toHaveAttribute('open')
+    expect(screen.getByText(__COMMIT_SHA__.slice(0, 7))).toBeVisible()
+    const localBuildTime = new Intl.DateTimeFormat('ko-KR', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }).format(new Date(__BUILD_TIME__))
+    expect(within(details).getByText(localBuildTime)).toHaveAttribute(
+      'datetime',
+      __BUILD_TIME__,
+    )
+    await user.click(
+      screen.getByRole('button', { name: '전체 빌드 정보 복사' }),
+    )
+    expect(copy).toHaveBeenCalledWith(
+      [
+        `Leafory v${__APP_VERSION__}`,
+        `빌드 ID: ${__BUILD_ID__}`,
+        `커밋: ${__COMMIT_SHA__}`,
+        `빌드 시각: ${__BUILD_TIME__}`,
+      ].join('\n'),
+    )
+    expect(await screen.findByText('빌드 정보를 복사했어요.')).toBeVisible()
+  })
+  it('클립보드가 막히면 전체 정보를 선택해서 복사할 수 있다', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(
+      new Error('denied'),
+    )
+    render(<PwaStatus canUpdate showInfo />)
+    await screen.findByRole('button', { name: '업데이트 적용' })
+    await user.click(screen.getByText('빌드 정보 보기'))
+    await user.click(
+      screen.getByRole('button', { name: '전체 빌드 정보 복사' }),
+    )
+    const fallback = await screen.findByRole('textbox', {
+      name: '전체 빌드 정보',
+    })
+    expect(fallback).toHaveAttribute('readonly')
+    expect((fallback as HTMLTextAreaElement).value).toContain(__BUILD_ID__)
+  })
+  it('진행 중인 작업이 감지되면 앱 새로고침을 보류한다', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <div aria-busy="true">저장 중</div>
+        <PwaStatus canUpdate showInfo />
+      </>,
+    )
+    await user.click(await screen.findByRole('button', { name: '앱 새로고침' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '진행 중인 작업을 마친 뒤',
+    )
+  })
+
   it('수동 확인은 서비스 워커 update를 호출하고 확인 시각을 표시한다', async () => {
     const user = userEvent.setup()
     const reg = (await container.ready) as { update: ReturnType<typeof vi.fn> }
@@ -98,6 +162,31 @@ describe('앱 정보와 수동 업데이트 확인', () => {
     await waitFor(() =>
       expect(screen.getByText('새로운 버전이 있어요.')).toBeInTheDocument(),
     )
+  })
+  it('설치 재시도 성공 시 이전 준비 실패 안내를 지운다', async () => {
+    const registration = (await container.ready) as EventTarget & {
+      waiting: object | null
+      installing: (EventTarget & { state: string }) | null
+    }
+    registration.waiting = null
+    render(<PwaStatus canUpdate showInfo />)
+    await screen.findByText('최신 버전이에요.')
+    function install(state: 'redundant' | 'installed') {
+      const worker = Object.assign(new EventTarget(), {
+        postMessage,
+        state: 'installing',
+      })
+      registration.installing = worker
+      registration.dispatchEvent(new Event('updatefound'))
+      worker.state = state
+      worker.dispatchEvent(new Event('statechange'))
+    }
+    act(() => install('redundant'))
+    expect(screen.getByRole('alert')).toHaveTextContent('준비하지 못했어요')
+    act(() => install('installed'))
+    expect(screen.getByText('새로운 버전이 있어요.')).toBeVisible()
+    expect(screen.getByRole('button', { name: '업데이트 적용' })).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
   it('진행 중인 작업이 있을 때 활성화 요청을 보내지 않는다', async () => {
     const user = userEvent.setup()
