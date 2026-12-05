@@ -70,3 +70,70 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
     )
   })
 })
+
+describe('앱 정보와 수동 업데이트 확인', () => {
+  it('수동 확인은 서비스 워커 update를 호출하고 확인 시각을 표시한다', async () => {
+    const user = userEvent.setup()
+    const reg = (await container.ready) as { update: ReturnType<typeof vi.fn> }
+    render(<PwaStatus canUpdate showInfo />)
+    await waitFor(() => expect(reg.update).toHaveBeenCalled())
+    const count = reg.update.mock.calls.length
+    await user.click(screen.getByRole('button', { name: '업데이트 확인' }))
+    await waitFor(() => expect(reg.update.mock.calls.length).toBe(count + 1))
+    expect(screen.getByText(/마지막 확인:/)).not.toHaveTextContent(
+      '아직 확인하지 않았어요',
+    )
+  })
+  it('확인 실패를 최신 상태로 표시하지 않고 재시도한다', async () => {
+    const user = userEvent.setup()
+    const reg = (await container.ready) as { update: ReturnType<typeof vi.fn> }
+    reg.update.mockRejectedValue(new Error('network'))
+    render(<PwaStatus canUpdate showInfo />)
+    expect(
+      await screen.findByText('업데이트 확인에 실패했어요.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('최신 버전이에요.')).not.toBeInTheDocument()
+    reg.update.mockResolvedValue(undefined)
+    await user.click(screen.getByRole('button', { name: '업데이트 확인' }))
+    await waitFor(() =>
+      expect(screen.getByText('새로운 버전이 있어요.')).toBeInTheDocument(),
+    )
+  })
+  it('진행 중인 작업이 있을 때 활성화 요청을 보내지 않는다', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <div aria-busy="true">저장 중</div>
+        <PwaStatus canUpdate />
+      </>,
+    )
+    await user.click(
+      await screen.findByRole('button', { name: '업데이트 적용' }),
+    )
+    expect(postMessage).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('작업을 마친 뒤')
+  })
+  it('나중에를 선택하면 기존 안내를 숨기고 설정에서는 다시 표시한다', async () => {
+    const user = userEvent.setup()
+    const view = render(<PwaStatus canUpdate />)
+    await user.click(
+      await screen.findByRole('button', { name: '나중에 할게요' }),
+    )
+    expect(
+      screen.queryByRole('button', { name: '업데이트 적용' }),
+    ).not.toBeInTheDocument()
+    view.rerender(<PwaStatus canUpdate showInfo />)
+    expect(
+      screen.getByRole('button', { name: '업데이트 적용' }),
+    ).toBeInTheDocument()
+  })
+})
+
+it('네이티브 환경에서는 웹 서비스 워커를 등록하지 않는다', () => {
+  vi.stubGlobal('Capacitor', { isNativePlatform: () => true })
+  render(<PwaStatus canUpdate showInfo />)
+  expect(
+    screen.getByText('업데이트 확인을 지원하지 않는 환경이에요.'),
+  ).toBeInTheDocument()
+  expect(container.register).not.toHaveBeenCalled()
+})

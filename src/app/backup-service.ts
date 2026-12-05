@@ -18,7 +18,7 @@ import {
 } from '../lib/backup-zip'
 import type { AsyncZippable } from 'fflate'
 
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 const extensions: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -36,6 +36,7 @@ interface Manifest {
 export interface PreparedBackup {
   data: LocalDataSnapshot
   createdAt: string
+  formatVersion: 1 | 2
   counts: ReturnType<typeof snapshotCounts>
   sizeBytes: number
 }
@@ -87,8 +88,14 @@ export async function exportBackup(repos: Repositories, now = new Date()) {
   }
 }
 export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
-  if (!file.size || file.size > MAX_BACKUP_BYTES)
-    invalid('백업 ZIP은 비어 있지 않은 100MiB 이하 파일이어야 합니다.')
+  if (!file.size)
+    invalid('백업 ZIP 파일이 비어 있어요. 기존 데이터는 변경되지 않았어요.')
+  if (file.size < 22)
+    invalid(
+      'ZIP 파일이 너무 짧아 읽을 수 없어요. 기존 데이터는 변경되지 않았어요.',
+    )
+  if (file.size > MAX_BACKUP_BYTES)
+    invalid('백업 ZIP은 100MiB 이하 파일이어야 합니다.')
   const files = await unpackBackup(new Uint8Array(await file.arrayBuffer()))
   let raw: unknown
   try {
@@ -102,11 +109,16 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   const manifest = raw as Manifest
   if (
     manifest.format !== 'leafory-backup' ||
-    manifest.formatVersion !== BACKUP_VERSION
+    ![1, BACKUP_VERSION].includes(manifest.formatVersion)
   )
     invalid('지원하지 않는 백업 형식 또는 버전입니다.')
   validateInstant(manifest.createdAt, '백업 생성 시각')
-  exactObject(manifest.data, ['plants', 'diaries', 'photos', 'careEvents'])
+  exactObject(
+    manifest.data,
+    manifest.formatVersion === 1
+      ? ['plants', 'diaries', 'photos', 'careEvents']
+      : ['plants', 'diaries', 'photos', 'careEvents', 'lightPresets'],
+  )
   if (
     !Array.isArray(manifest.data.photos) ||
     manifest.data.photos.length > 10000
@@ -133,11 +145,17 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   })
   if (Object.keys(files).some((name) => !used.has(name)))
     invalid('백업에 메타데이터와 연결되지 않은 파일이 있습니다.')
-  const data = { ...manifest.data, photos }
+  const data = {
+    ...manifest.data,
+    photos,
+    lightPresets:
+      manifest.formatVersion === 1 ? [] : manifest.data.lightPresets,
+  }
   validateSnapshot(data)
   return {
     data,
     createdAt: manifest.createdAt,
+    formatVersion: manifest.formatVersion as 1 | 2,
     counts: snapshotCounts(data),
     sizeBytes:
       files['metadata.json'].length +

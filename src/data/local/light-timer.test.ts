@@ -286,7 +286,7 @@ describe('식물등 타이머 저장과 원자적 완료', () => {
       Object.keys(
         (await prepareBackup((await exportBackup(repos)).blob)).data,
       ).sort(),
-    ).toEqual(['careEvents', 'diaries', 'photos', 'plants'])
+    ).toEqual(['careEvents', 'diaries', 'lightPresets', 'photos', 'plants'])
     await expect(restoreBackup(repos, old)).rejects.toMatchObject({
       code: 'CONFLICT',
     })
@@ -300,7 +300,7 @@ describe('식물등 타이머 저장과 원자적 완료', () => {
     expect(await db.careEvents.count()).toBe(1)
     expect(await repos.lightTimer.get()).toBeUndefined()
   })
-  it('v1 DB의 식물·사진·시각을 보존하며 v2 테이블만 추가한다', async () => {
+  it('v1 DB의 식물·사진·시각을 보존하며 v3로 업그레이드한다', async () => {
     const name = `timer-upgrade-${crypto.randomUUID()}`
     const legacy = new Dexie(name)
     legacy.version(1).stores({
@@ -345,7 +345,7 @@ describe('식물등 타이머 저장과 원자적 완료', () => {
       expect(await (await restored.photos.getById(photo.id))!.blob.text()).toBe(
         'original blob',
       )
-      expect(upgraded.verno).toBe(2)
+      expect(upgraded.verno).toBe(3)
       expect(await restored.lightTimer.get()).toBeUndefined()
     } finally {
       await upgraded.delete()

@@ -99,6 +99,7 @@ describe('ZIP 백업·복원', () => {
       diaries: 1,
       photos: 3,
       careEvents: 2,
+      lightPresets: 0,
     })
     const files = unzipSync(new Uint8Array(await result.blob.arrayBuffer()))
     expect(Object.keys(files)).toHaveLength(4)
@@ -107,7 +108,7 @@ describe('ZIP 백업·복원', () => {
     )
     expect(manifest).toMatchObject({
       format: 'leafory-backup',
-      formatVersion: 1,
+      formatVersion: 2,
       createdAt: '2026-10-26T00:00:00.000Z',
     })
     expect(manifest.data.photos[0].blob).toBeUndefined()
@@ -122,6 +123,7 @@ describe('ZIP 백업·복원', () => {
       diaries: 0,
       photos: 0,
       careEvents: 0,
+      lightPresets: 0,
     })
   })
   it('전체 복원 결과와 Blob·ID·시각·관계·순서가 일치하고 DB 재개방 후 유지된다', async () => {
@@ -161,6 +163,48 @@ describe('ZIP 백업·복원', () => {
       })
     },
   )
+  it('빈 파일과 너무 짧은 ZIP, 손상 구조 및 크기 초과를 구분해 안내한다', async () => {
+    await expect(prepareBackup(new Blob([]))).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: expect.stringContaining('비어 있어요'),
+    })
+    for (const size of [1, 5, 21])
+      await expect(
+        prepareBackup(new Blob([new Uint8Array(size)])),
+      ).rejects.toMatchObject({
+        code: 'VALIDATION',
+        message: expect.stringContaining('너무 짧아'),
+      })
+    for (const size of [22, 30])
+      await expect(
+        prepareBackup(new Blob([new Uint8Array(size)])),
+      ).rejects.toMatchObject({
+        code: 'VALIDATION',
+        message: expect.stringContaining('손상되었거나 지원하지 않는 ZIP 구조'),
+      })
+    const oversized = new Blob([])
+    Object.defineProperty(oversized, 'size', { value: MAX_BACKUP_BYTES + 1 })
+    await expect(prepareBackup(oversized)).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: expect.stringContaining('100MiB 이하'),
+    })
+  })
+  it('지원하지 않는 압축 방식은 별도로 안내한다', async () => {
+    const bytes = zipSync(
+      { 'metadata.json': new Uint8Array([123, 125]) },
+      { level: 0 },
+    )
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const central = view.getUint32(bytes.length - 22 + 16, true)
+    view.setUint16(central + 10, 99, true)
+    view.setUint16(8, 99, true)
+    await expect(
+      prepareBackup(new Blob([new Uint8Array(bytes)])),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: expect.stringContaining('지원하지 않는 ZIP 방식'),
+    })
+  })
   it('사진 데이터 CRC가 일치하지 않으면 거부한다', async () => {
     await fixture()
     const files = unzipSync(

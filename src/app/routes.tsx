@@ -85,6 +85,7 @@ export const routes: RouteObject[] = [
           Component: (await import('../pages/RecordsPage')).RecordsPage,
         }),
       },
+      { path: 'settings', element: <div /> },
       { path: '*', element: <SetupPage title="페이지를 찾을 수 없습니다" /> },
     ],
   },

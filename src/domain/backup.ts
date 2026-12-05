@@ -1,10 +1,17 @@
-import type { Plant, DiaryEntry, DiaryPhoto, CareEvent } from './models'
+import type {
+  Plant,
+  DiaryEntry,
+  DiaryPhoto,
+  CareEvent,
+  LightPreset,
+} from './models'
 import {
   invalid,
   validatePlant,
   validateDiary,
   validatePhoto,
   validateCareEvent,
+  validateLightPreset,
 } from './validation'
 
 export interface LocalDataSnapshot {
@@ -12,6 +19,7 @@ export interface LocalDataSnapshot {
   diaries: DiaryEntry[]
   photos: DiaryPhoto[]
   careEvents: CareEvent[]
+  lightPresets: LightPreset[]
 }
 export type DataCounts = Record<keyof LocalDataSnapshot, number>
 export const MAX_BACKUP_RECORDS = 10000
@@ -56,6 +64,14 @@ export const recordFields = {
     'createdAt',
     'sortOrder',
   ],
+  lightPresets: [
+    'id',
+    'plantId',
+    'name',
+    'durationMinutes',
+    'createdAt',
+    'updatedAt',
+  ],
   careEvents: [
     'id',
     'plantId',
@@ -78,6 +94,7 @@ export function validateSnapshot(
     diaries: validateDiary,
     photos: validatePhoto,
     careEvents: validateCareEvent,
+    lightPresets: validateLightPreset,
   }
   for (const key of Object.keys(recordFields) as (keyof LocalDataSnapshot)[]) {
     const rows = data[key]
@@ -97,25 +114,34 @@ export function validateSnapshot(
               'createdAt',
               'sortOrder',
             ]
-          : key === 'plants'
-            ? ['id', 'name', 'status', 'createdAt', 'updatedAt']
-            : key === 'diaries'
-              ? [
-                  'id',
-                  'plantId',
-                  'entryDate',
-                  'condition',
-                  'createdAt',
-                  'updatedAt',
-                ]
-              : [
-                  'id',
-                  'plantId',
-                  'eventType',
-                  'occurredAt',
-                  'createdAt',
-                  'updatedAt',
-                ]
+          : key === 'lightPresets'
+            ? [
+                'id',
+                'plantId',
+                'name',
+                'durationMinutes',
+                'createdAt',
+                'updatedAt',
+              ]
+            : key === 'plants'
+              ? ['id', 'name', 'status', 'createdAt', 'updatedAt']
+              : key === 'diaries'
+                ? [
+                    'id',
+                    'plantId',
+                    'entryDate',
+                    'condition',
+                    'createdAt',
+                    'updatedAt',
+                  ]
+                : [
+                    'id',
+                    'plantId',
+                    'eventType',
+                    'occurredAt',
+                    'createdAt',
+                    'updatedAt',
+                  ]
       if (
         required.some(
           (field) =>
@@ -133,7 +159,12 @@ export function validateSnapshot(
   const plants = new Map(data.plants.map((p) => [p.id, p]))
   const diaries = new Map(data.diaries.map((e) => [e.id, e]))
   const photos = new Map(data.photos.map((p) => [p.id, p]))
-  for (const e of [...data.diaries, ...data.careEvents, ...data.photos])
+  for (const e of [
+    ...data.diaries,
+    ...data.careEvents,
+    ...data.photos,
+    ...data.lightPresets,
+  ])
     if (!plants.has(e.plantId)) invalid('백업에 연결된 식물이 없습니다.')
   for (const p of data.photos)
     if (p.entryId && diaries.get(p.entryId)?.plantId !== p.plantId)
@@ -148,5 +179,6 @@ export function snapshotCounts(data: LocalDataSnapshot): DataCounts {
     diaries: data.diaries.length,
     photos: data.photos.length,
     careEvents: data.careEvents.length,
+    lightPresets: data.lightPresets.length,
   }
 }

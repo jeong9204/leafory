@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -28,6 +28,15 @@ describe('기본 라우팅', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: title }),
     ).toBeInTheDocument()
+  })
+  it('저장소 버전 변경 경고가 나타나도 작성 중인 입력은 유지한다', async () => {
+    const user = userEvent.setup()
+    renderApp(context.repos, '/plants/new')
+    const name = await screen.findByLabelText(/식물 이름/)
+    await user.type(name, '합성 입력')
+    act(() => window.dispatchEvent(new Event('leafory-db-versionchange')))
+    expect(screen.getByRole('alert')).toHaveTextContent('저장소 버전이 변경')
+    expect(name).toHaveValue('합성 입력')
   })
   it('탐색 링크로 기록 목록과 홈 사이를 이동한다', async () => {
     const user = userEvent.setup()

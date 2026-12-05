@@ -17,6 +17,7 @@ import type { DataCounts } from '../domain/backup'
 import { useRepositoryQuery } from '../hooks/useRepositoryQuery'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { DataFeedback } from '../components/plants/DataFeedback'
+import { RecoveryCard } from '../components/RecoveryCard'
 import './backup.css'
 
 function Counts({ counts }: { counts: DataCounts }) {
@@ -28,6 +29,7 @@ function Counts({ counts }: { counts: DataCounts }) {
           ['diaries', '일기'],
           ['photos', '사진'],
           ['careEvents', '관리 기록'],
+          ['lightPresets', '식물등 즐겨찾기'],
         ] as const
       ).map(([key, label]) => (
         <div key={key}>
@@ -202,6 +204,7 @@ export function BackupPage() {
         </div>
       </header>
       {guard}
+      <RecoveryCard busy={Boolean(busy)} onBusy={setBusy} />
       <section className="backup-card surface" aria-labelledby="backup-current">
         <h2 id="backup-current">
           <Archive aria-hidden="true" />이 기기의 기록
@@ -218,12 +221,13 @@ export function BackupPage() {
           내보내기
         </h2>
         <p>
-          전체 식물·일기·사진·관리 기록을 ZIP 파일로 만들어요. 백업은 암호화되지
-          않으니 안전한 곳에 보관해 주세요.
+          전체 식물·일기·사진·관리 기록과 식물등 즐겨찾기를 ZIP 파일로 만들어요.
+          백업은 암호화되지 않으니 안전한 곳에 보관해 주세요.
         </p>
         <p className="field-hint">
           진행 중·일시정지 타이머는 ZIP에 포함되지 않아요. 타이머를 완료한 뒤
-          백업해 주세요. 타이머가 남아 있으면 전체 복원은 할 수 없어요.
+          백업해 주세요. 타이머가 남아 있으면 전체 복원은 할 수 없어요. 새
+          백업은 ZIP v2이며 이전 버전 앱에서는 열 수 없어요.
         </p>
         <button
           type="button"
@@ -283,6 +287,12 @@ export function BackupPage() {
               </time>
             </p>
             <Counts counts={prepared.counts} />
+            {prepared.formatVersion === 1 && (
+              <p>
+                ZIP v1에는 즐겨찾기가 없어요. 복원하면 현재 즐겨찾기도 모두
+                삭제돼요.
+              </p>
+            )}
             <button
               ref={restoreButton}
               type="button"
@@ -325,13 +335,19 @@ export function BackupPage() {
       >
         <h2 id="backup-confirm-title">현재 데이터를 전체 교체할까요?</h2>
         <p>
-          이 기기의 식물·일기·사진·관리 기록이 모두 삭제되고 선택한 백업의
-          데이터로 바뀌어요. 이 작업은 되돌릴 수 없어요.
+          이 기기의 식물·일기·사진·관리 기록과 식물등 즐겨찾기가 모두 삭제되고
+          선택한 백업의 데이터로 바뀌어요. 이 작업은 되돌릴 수 없어요.
         </p>
+        {prepared?.formatVersion === 1 && (
+          <p>
+            ZIP v1에는 즐겨찾기가 없어 복원 후 현재 즐겨찾기가 모두 삭제돼요.
+          </p>
+        )}
         {current && (
           <p>
             현재: 식물 {current.plants}개 · 일기 {current.diaries}개 · 사진{' '}
-            {current.photos}개 · 관리 기록 {current.careEvents}개
+            {current.photos}개 · 관리 기록 {current.careEvents}개 · 즐겨찾기{' '}
+            {current.lightPresets}개
           </p>
         )}
         <p>

@@ -1,9 +1,27 @@
 import { Link, Outlet, useLocation, useMatch } from 'react-router'
+import { useEffect, useState } from 'react'
 import { PwaStatus } from '../pwa/PwaStatus'
 import { BottomNavigation } from '../components/BottomNavigation'
 
 export function AppLayout() {
   const pathname = useLocation().pathname
+  const [databaseWarning, setDatabaseWarning] = useState('')
+  useEffect(() => {
+    const changed = () =>
+      setDatabaseWarning(
+        '다른 창에서 저장소 버전이 변경됐어요. 저장하지 않은 내용을 따로 보관한 뒤 앱을 다시 열어 주세요.',
+      )
+    const blocked = () =>
+      setDatabaseWarning(
+        '다른 Leafory 창 때문에 저장소를 열 수 없어요. 다른 창의 작성 내용을 보관하고 닫은 뒤 다시 시도해 주세요.',
+      )
+    window.addEventListener('leafory-db-versionchange', changed)
+    window.addEventListener('leafory-db-blocked', blocked)
+    return () => {
+      window.removeEventListener('leafory-db-versionchange', changed)
+      window.removeEventListener('leafory-db-blocked', blocked)
+    }
+  }, [])
   const isHome = pathname === '/'
   const isDetail =
     Boolean(useMatch('/plants/:id')) && pathname !== '/plants/new'
@@ -20,7 +38,8 @@ export function AppLayout() {
     pathname === '/backup' ||
     pathname === '/calendar' ||
     pathname === '/install' ||
-    pathname === '/records'
+    pathname === '/records' ||
+    pathname === '/settings'
   return (
     <div
       className={`app-shell ${isHome ? '' : 'subpage-shell'} ${isForm ? 'form-shell' : ''}`}
@@ -28,7 +47,14 @@ export function AppLayout() {
       <a href="#main-content" className="skip-link">
         본문으로 건너뛰기
       </a>
-      <PwaStatus canUpdate={!isForm && pathname !== '/backup'} />
+      {databaseWarning && (
+        <p className="pwa-status" role="alert">
+          {databaseWarning}
+        </p>
+      )}
+      {pathname !== '/settings' && (
+        <PwaStatus canUpdate={!isForm && pathname !== '/backup'} />
+      )}
       {!hasOwnHeader && (
         <header className="px-5 pt-6">
           <Link
@@ -43,6 +69,7 @@ export function AppLayout() {
         </header>
       )}
       <main id="main-content" className={hasOwnHeader ? '' : 'px-5 py-6'}>
+        {pathname === '/settings' && <PwaStatus canUpdate showInfo />}
         <Outlet />
       </main>
       {!isForm && <BottomNavigation />}

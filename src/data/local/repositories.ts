@@ -4,6 +4,7 @@ import { RepositoryError } from '../../domain/errors'
 import { calendarDaysBetween, localDateKey } from '../../domain/calendar'
 import type {
   CareEvent,
+  LightPreset,
   CreateInput,
   DiaryEntry,
   DiaryPhoto,
@@ -15,6 +16,7 @@ import type { EntityRepository, Repositories } from '../../domain/repositories'
 import {
   invalid,
   validateCareEvent,
+  validateLightPreset,
   validateDate,
   validateDiary,
   validatePhoto,
@@ -58,12 +60,24 @@ function newest<T extends { id: string; createdAt: string }>(a: T, b: T) {
 
 /** No singleton: construction is explicit and independent from React and the mock UI. */
 export function createLocalRepositories(db: LeaforyDatabase): Repositories {
-  const dataTables = [db.plants, db.diaries, db.photos, db.careEvents]
+  const dataTables = [
+    db.plants,
+    db.diaries,
+    db.photos,
+    db.careEvents,
+    db.lightPresets,
+  ]
   const tables = [...dataTables, db.timerState]
   const read = <T>(work: () => Promise<T>) =>
-    guard(() => db.transaction('r', tables, work))
+    guard(() => {
+      db.assertCurrentVersion()
+      return db.transaction('r', tables, work)
+    })
   const write = <T>(work: () => Promise<T>) =>
-    guard(() => db.transaction('rw', tables, work))
+    guard(() => {
+      db.assertCurrentVersion()
+      return db.transaction('rw', tables, work)
+    })
   async function plantExists(id: string) {
     validateUuid(id, 'plantId')
     if (!(await db.plants.get(id))) notFound('식물')
@@ -166,6 +180,7 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
       await db.diaries.where('plantId').equals(plant.id).delete()
       await db.photos.where('plantId').equals(plant.id).delete()
       await db.careEvents.where('plantId').equals(plant.id).delete()
+      await db.lightPresets.where('plantId').equals(plant.id).delete()
     },
   })
   const diaries = crud<DiaryEntry>({
@@ -206,6 +221,14 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     relations: (event) => plantExists(event.plantId),
     remove: async () => {},
   })
+  const lightPresets = crud<LightPreset>({
+    table: db.lightPresets,
+    keys: ['plantId', 'name', 'durationMinutes'],
+    timestamped: true,
+    validate: validateLightPreset,
+    relations: (preset) => plantExists(preset.plantId),
+    remove: async () => {},
+  })
   const listByPlant =
     <T extends Stored & { plantId: string }>(
       table: Table<T, string>,
@@ -236,13 +259,15 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     backup: {
       snapshot: () =>
         read(async () => {
-          const [plants, diaries, photos, careEvents] = await Promise.all([
-            db.plants.toArray(),
-            db.diaries.toArray(),
-            db.photos.toArray(),
-            db.careEvents.toArray(),
-          ])
-          return { plants, diaries, photos, careEvents }
+          const [plants, diaries, photos, careEvents, lightPresets] =
+            await Promise.all([
+              db.plants.toArray(),
+              db.diaries.toArray(),
+              db.photos.toArray(),
+              db.careEvents.toArray(),
+              db.lightPresets.toArray(),
+            ])
+          return { plants, diaries, photos, careEvents, lightPresets }
         }),
       counts: () =>
         read(async () => ({
@@ -250,6 +275,7 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
           diaries: await db.diaries.count(),
           photos: await db.photos.count(),
           careEvents: await db.careEvents.count(),
+          lightPresets: await db.lightPresets.count(),
         })),
       replace: (data) =>
         write(async () => {
@@ -281,6 +307,7 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
               capturedAt: utc(p.capturedAt),
             })),
           )
+          await db.lightPresets.bulkAdd(data.lightPresets.map(timestamps))
           await db.careEvents.bulkAdd(
             data.careEvents.map((e) => ({
               ...timestamps(e),
@@ -313,6 +340,10 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
         db.careEvents,
         (a, b) => b.occurredAt.localeCompare(a.occurredAt) || newest(a, b),
       ),
+    },
+    lightPresets: {
+      ...lightPresets,
+      listByPlant: listByPlant(db.lightPresets, newest),
     },
     queries: {
       recentTimeline: (plantId, limit = 20) =>

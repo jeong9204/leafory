@@ -141,6 +141,7 @@ export function HomePage() {
         )}
       </section>
       <footer className="garden-footer">
+        <Link to="/settings">앱 정보·업데이트</Link>
         <Link to="/install">
           <Download aria-hidden="true" />홈 화면 설치·오프라인 안내
         </Link>

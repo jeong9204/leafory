@@ -11,6 +11,7 @@ import type {
   LocalDate,
   IsoDateTime,
   GrowLightTimer,
+  LightPreset,
 } from './models'
 
 export interface EntityRepository<T extends { id: UUID; createdAt: string }> {
@@ -58,5 +59,6 @@ export interface Repositories {
   diaries: PlantChildRepository<DiaryEntry>
   photos: PlantChildRepository<DiaryPhoto>
   careEvents: PlantChildRepository<CareEvent>
+  lightPresets: PlantChildRepository<LightPreset>
   queries: PlantQueries
 }

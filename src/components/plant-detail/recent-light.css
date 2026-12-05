@@ -1,0 +1,67 @@
+@reference '../../index.css';
+@layer components {
+  .recent-light {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #e1e6d8;
+    border-radius: 18px;
+    font-size: 13px;
+  }
+  .recent-light h2 {
+    color: var(--color-forest);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .recent-light input[type='datetime-local'] {
+    max-width: 100%;
+    padding: 8px;
+    border: 1px solid #cbd5c0;
+    border-radius: 8px;
+  }
+  .recent-light-preset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .recent-light-preset button,
+  .recent-light-editor button {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5c0;
+    border-radius: 8px;
+  }
+  .recent-light-preset button:first-child {
+    flex: 1 1 160px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .recent-light-preset button[aria-pressed='true'] {
+    background: #e8edda;
+  }
+  .recent-light-editor {
+    display: grid;
+    gap: 8px;
+  }
+  .recent-light-editor label {
+    display: grid;
+    gap: 4px;
+  }
+  .recent-light-editor input {
+    min-width: 0;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #cbd5c0;
+    border-radius: 8px;
+  }
+  .recent-light-check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .recent-light a {
+    text-decoration: underline;
+  }
+}

@@ -22,6 +22,7 @@ beforeEach(async () => {
     data,
     counts: snapshotCounts(data),
     createdAt: '2026-10-26T01:00:00Z',
+    formatVersion: 2,
     sizeBytes: 1024,
   }
   await context.repos.plants.create({ name: '현재 기록', status: 'healthy' })
@@ -62,6 +63,17 @@ describe('백업 관리 UI', () => {
       screen.getByRole('heading', { name: '가져오기' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/백업은 암호화되지/)).toBeInTheDocument()
+  })
+  it('ZIP v1 복원 전에 즐겨찾기 삭제를 안내한다', async () => {
+    backup.formatVersion = 1
+    const user = await select()
+    expect(screen.getByText(/ZIP v1에는 즐겨찾기가 없어요/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '복원 내용 확인' }))
+    expect(
+      within(await screen.findByRole('dialog')).getByText(
+        /복원 후 현재 즐겨찾기가 모두 삭제/,
+      ),
+    ).toBeInTheDocument()
   })
   it('검증된 파일도 명시적 확인과 동의 없이 복원하지 않는다', async () => {
     const user = await select()
@@ -184,4 +196,30 @@ describe('백업 관리 UI', () => {
     await screen.findByText('기록 없이 타이머를 종료했어요.')
     expect(await context.repos.lightTimer.get()).toBeUndefined()
   })
+})
+
+it('연결 오류를 알리고 명시적으로 선택한 뒤 원본 복구 자료를 만든다', async () => {
+  const user = userEvent.setup()
+  const plant = (await context.repos.plants.list())[0]
+  const preset = await context.repos.lightPresets.create({
+    plantId: plant.id,
+    name: '합성 즐겨찾기',
+    durationMinutes: 60,
+  })
+  const orphan = { ...preset, plantId: crypto.randomUUID() }
+  await context.db.lightPresets.put(orphan)
+  renderApp(context.repos, '/backup')
+  expect(
+    await screen.findByRole('heading', { name: '연결 확인이 필요한 데이터' }),
+  ).toBeInTheDocument()
+  const button = screen.getByRole('button', { name: '복구 자료 만들기' })
+  expect(button).toBeDisabled()
+  await user.click(
+    screen.getByRole('checkbox', { name: /복구 자료가 암호화되지 않으며/ }),
+  )
+  await user.click(button)
+  expect(
+    await screen.findByRole('link', { name: '복구 자료 다운로드' }),
+  ).toHaveAttribute('download', expect.stringMatching(/^leafory-recovery-/))
+  expect(await context.db.lightPresets.get(preset.id)).toEqual(orphan)
 })

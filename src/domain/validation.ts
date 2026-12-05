@@ -1,5 +1,11 @@
 import { RepositoryError } from './errors'
-import type { CareEvent, DiaryEntry, DiaryPhoto, Plant } from './models'
+import type {
+  CareEvent,
+  DiaryEntry,
+  DiaryPhoto,
+  Plant,
+  LightPreset,
+} from './models'
 
 export function invalid(message: string): never {
   throw new RepositoryError('VALIDATION', message)
@@ -107,6 +113,18 @@ export function validatePhoto(value: DiaryPhoto) {
     invalid('mimeType: 이미지 Blob의 MIME type과 일치해야 합니다.')
   if (!Number.isSafeInteger(value.sortOrder) || value.sortOrder < 0)
     invalid('sortOrder: 0 이상의 정수가 필요합니다.')
+}
+export function validateLightPreset(value: LightPreset) {
+  timestamps(value)
+  validateInstant(value.updatedAt, 'updatedAt')
+  validateUuid(value.plantId, 'plantId')
+  text(value.name, 'name', true)
+  if (value.name.length > 80) invalid('name: 80자 이하여야 합니다.')
+  if (
+    !Number.isSafeInteger(value.durationMinutes) ||
+    value.durationMinutes <= 0
+  )
+    invalid('durationMinutes: 양의 정수(분)가 필요합니다.')
 }
 export function validateCareEvent(value: CareEvent) {
   timestamps(value)

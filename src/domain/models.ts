@@ -45,6 +45,15 @@ export interface CareEvent {
   updatedAt: IsoDateTime
 }
 
+export interface LightPreset {
+  id: UUID
+  plantId: UUID
+  name: string
+  durationMinutes: number
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+}
+
 /** Transient local session; completed care records keep their existing shape. */
 export interface GrowLightTimer {
   id: 'grow-light'

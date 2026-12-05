@@ -15,6 +15,8 @@ export function crc32(bytes: Uint8Array) {
   for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
+class UnsupportedZipError extends Error {}
+
 interface ZipEntry {
   name: string
   size: number
@@ -54,13 +56,9 @@ function inspectZip(bytes: Uint8Array): ZipEntry[] {
       nameLength = u16(pos + 28),
       offset = u32(pos + 42)
     const next = pos + 46 + nameLength + u16(pos + 30) + u16(pos + 32)
-    if (
-      next > end ||
-      flags & 0x41 ||
-      ![0, 8].includes(method) ||
-      u16(pos + 34) !== 0
-    )
-      invalid('암호화되었거나 지원하지 않는 ZIP입니다.')
+    if (next > end) invalid('손상된 ZIP 헤더입니다.')
+    if (flags & 0x41 || ![0, 8].includes(method) || u16(pos + 34) !== 0)
+      throw new UnsupportedZipError()
     const name = decode.decode(bytes.subarray(pos + 46, pos + 46 + nameLength))
     if (
       names.has(name) ||
@@ -113,12 +111,20 @@ function inspectZip(bytes: Uint8Array): ZipEntry[] {
 export async function unpackBackup(
   bytes: Uint8Array,
 ): Promise<Record<string, Uint8Array>> {
-  if (bytes.length < 22 || bytes.length > MAX_BACKUP_BYTES)
+  if (bytes.length < 22)
+    invalid(
+      'ZIP 파일이 너무 짧아 읽을 수 없어요. 기존 데이터는 변경되지 않았어요.',
+    )
+  if (bytes.length > MAX_BACKUP_BYTES)
     invalid('백업 ZIP은 100MiB 이하 파일이어야 합니다.')
   let entries: ZipEntry[]
   try {
     entries = inspectZip(bytes)
-  } catch {
+  } catch (cause) {
+    if (cause instanceof UnsupportedZipError)
+      invalid(
+        '암호화되었거나 지원하지 않는 ZIP 방식입니다. 기존 데이터는 변경되지 않았어요.',
+      )
     invalid(
       '손상되었거나 지원하지 않는 ZIP 구조입니다. 기존 데이터는 변경되지 않았어요.',
     )

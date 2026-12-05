@@ -6,6 +6,7 @@ import { useRepositoryQuery } from '../../hooks/useRepositoryQuery'
 import type { GrowLightTimer } from '../../domain/models'
 import { RepositoryError } from '../../domain/errors'
 import { timerDuration, timerElapsedMs } from '../../domain/light-timer'
+import { useTimerClock } from './useTimerClock'
 import './light-timer.css'
 
 type Confirmation = { timer: GrowLightTimer; mode: 'finish' | 'discard' }
@@ -20,7 +21,6 @@ export function LightTimerCard({ plantId }: { plantId: string }) {
     return { timer, owner }
   }, [repositories])
   const { result, reload } = useRepositoryQuery(query, true, 'light-timer')
-  const [now, setNow] = useState(Date.now)
   const [busy, setBusy] = useState(false)
   const [errorMessage, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -30,6 +30,7 @@ export function LightTimerCard({ plantId }: { plantId: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
   const timer = result.status === 'success' ? result.data.timer : undefined
+  const now = useTimerClock(timer)
   const owned = timer?.plantId === plantId
   useEffect(() => {
     alive.current = true
@@ -38,17 +39,8 @@ export function LightTimerCard({ plantId }: { plantId: string }) {
     }
   }, [])
   useEffect(() => {
-    const tick = () => setNow(Date.now())
-    const clock = window.setInterval(tick, 1000)
     const refresh = window.setInterval(reload, 5000)
-    window.addEventListener('focus', tick)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      window.clearInterval(clock)
-      window.clearInterval(refresh)
-      window.removeEventListener('focus', tick)
-      document.removeEventListener('visibilitychange', tick)
-    }
+    return () => window.clearInterval(refresh)
   }, [reload])
   useEffect(() => {
     if (confirmation) {
@@ -79,7 +71,6 @@ export function LightTimerCard({ plantId }: { plantId: string }) {
     } finally {
       reload()
       if (alive.current) {
-        setNow(Date.now())
         setBusy(false)
       }
       lock.current = false
@@ -121,6 +112,7 @@ export function LightTimerCard({ plantId }: { plantId: string }) {
   const disabled = busy || Boolean(confirmation)
   return (
     <section
+      id="light-timer"
       className="light-timer-card surface"
       aria-label="식물등 타이머"
       aria-busy={busy}

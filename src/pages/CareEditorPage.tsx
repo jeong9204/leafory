@@ -6,7 +6,7 @@ import {
 import { useCallback, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ChevronLeft, Check } from 'lucide-react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import type { CareEvent } from '../domain/models'
 import { RepositoryError } from '../domain/errors'
 import { loadPlant } from '../app/plant-service'
@@ -23,6 +23,14 @@ import { DataFeedback } from '../components/plants/DataFeedback'
 
 export function CareEditorPage() {
   const { id = '', eventId } = useParams()
+  const location = useLocation()
+  const recentMinutes: unknown = location.state?.recentLightMinutes
+  const suggestedMinutes =
+    typeof recentMinutes === 'number' &&
+    Number.isSafeInteger(recentMinutes) &&
+    recentMinutes > 0
+      ? recentMinutes
+      : undefined
   const { repositories } = useRepositories()
   const query = useCallback(async () => {
     const view = await loadPlant(repositories, id)
@@ -66,6 +74,7 @@ export function CareEditorPage() {
         key={`${id}:${eventId ?? 'new'}`}
         plantId={id}
         initial={result.data.event}
+        suggestedMinutes={suggestedMinutes}
       />
     </div>
   )
@@ -73,9 +82,11 @@ export function CareEditorPage() {
 function CareForm({
   plantId,
   initial,
+  suggestedMinutes,
 }: {
   plantId: string
   initial?: CareEvent
+  suggestedMinutes?: number
 }) {
   const { repositories, invalidate } = useRepositories()
   const navigation = useBackNavigation(
@@ -84,16 +95,21 @@ function CareForm({
       : `/plants/${plantId}`,
   )
   const [original] = useState(() => ({
-    eventType: initial?.eventType ?? 'watering',
+    eventType:
+      initial?.eventType ?? (suggestedMinutes ? 'grow_light' : 'watering'),
     dateTime: localDateTime(
       initial ? new Date(initial.occurredAt) : new Date(),
     ),
-    hours: initial?.durationMinutes
-      ? String(Math.floor(initial.durationMinutes / 60))
-      : '',
-    minutes: initial?.durationMinutes
-      ? String(initial.durationMinutes % 60)
-      : '',
+    hours:
+      (initial?.durationMinutes ?? suggestedMinutes)
+        ? String(
+            Math.floor((initial?.durationMinutes ?? suggestedMinutes!) / 60),
+          )
+        : '',
+    minutes:
+      (initial?.durationMinutes ?? suggestedMinutes)
+        ? String((initial?.durationMinutes ?? suggestedMinutes!) % 60)
+        : '',
     memo: initial?.memo ?? '',
   }))
   const [fields, setFields] = useState(original)
