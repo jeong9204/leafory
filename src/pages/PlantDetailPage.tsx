@@ -21,6 +21,7 @@ import { useRepositories } from '../app/repository-context'
 import { loadPlant } from '../app/plant-service'
 import { useRepositoryQuery } from '../hooks/useRepositoryQuery'
 import { RepositoryError } from '../domain/errors'
+import { WateringCard } from '../components/plant-detail/WateringCard'
 import { RecentLightCard } from '../components/plant-detail/RecentLightCard'
 import { LightTimerCard } from '../components/timer/LightTimerCard'
 import { usePlantDetailScroll } from '../hooks/usePlantDetailScroll'
@@ -133,6 +134,11 @@ export function PlantDetailPage() {
         <Images aria-hidden="true" size={18} />
         성장 비교
       </Link>
+      <WateringCard
+        key={`watering-${plant.id}`}
+        plant={plant}
+        events={view.waterings}
+      />
       <RecentLightCard key={plant.id} plantId={plant.id} />
       <LightTimerCard plantId={plant.id} />
       <PlantRecordTabs

@@ -3,7 +3,22 @@ export type UUID = string
 export type LocalDate = string // YYYY-MM-DD, calendar date without timezone
 export type IsoDateTime = string // ISO datetime with timezone; persisted as UTC
 
+export type WateringConfig = (
+  { mode: 'recommended' } | { mode: 'manual'; days: number }
+) & { time: string }
+
+export type WateringSchedule = WateringConfig & {
+  exception?: {
+    kind: 'snooze' | 'skip'
+    eventId: UUID
+    occurredAt: IsoDateTime
+    date: LocalDate
+    reason?: string
+  }
+}
+
 export interface Plant {
+  wateringSchedule?: WateringSchedule
   id: UUID
   name: string
   species?: string

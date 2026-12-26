@@ -1,0 +1,109 @@
+@reference '../../index.css';
+@layer components {
+  .watering {
+    margin-top: 16px;
+    padding: 12px 16px 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    display: grid;
+    gap: 8px;
+    color: var(--ui-wood);
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .watering-heading,
+  .watering h2,
+  .watering-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .watering-heading {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .watering h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ui-ink);
+  }
+  .watering-edit {
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--ui-olive);
+  }
+  .watering-edit[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .watering-history,
+  .watering-hint {
+    color: var(--ui-muted);
+  }
+  .watering-due {
+    background: var(--ui-olive-soft);
+    color: var(--ui-olive);
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .watering-due strong {
+    font-size: 15px;
+    display: block;
+    margin-block: 3px;
+  }
+  .watering-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .watering-actions button {
+    flex: 1 1 110px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .watering-actions .primary-button {
+    flex-basis: 100%;
+  }
+  .watering-editor {
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+    border-top: 1px solid var(--ui-border);
+  }
+  .watering-editor legend {
+    font-weight: 700;
+    padding-block: 6px;
+  }
+  .watering-editor label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    flex-wrap: wrap;
+  }
+  .watering-editor input[type='radio'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--ui-olive);
+  }
+  .watering-editor input:not([type='radio']),
+  .watering-editor select {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--ui-border);
+    font-size: 16px;
+    background: var(--ui-surface);
+    min-height: 44px;
+  }
+  .watering [role='alert'] {
+    color: var(--color-danger, #962d22);
+  }
+  .watering [role='status'] {
+    color: var(--ui-olive);
+  }
+}

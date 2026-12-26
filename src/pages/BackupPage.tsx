@@ -234,7 +234,8 @@ export function BackupPage() {
         <p className="field-hint">
           진행 중·일시정지 타이머는 ZIP에 포함되지 않아요. 타이머를 완료한 뒤
           백업해 주세요. 타이머가 남아 있으면 전체 복원은 할 수 없어요. 새
-          백업은 ZIP v2이며 이전 버전 앱에서는 열 수 없어요.
+          백업은 물주기 일정이 있으면 ZIP v3, 없으면 ZIP v2로 저장돼요. ZIP v3는
+          물주기 일정을 지원하는 앱에서 열 수 있어요.
         </p>
         <button
           type="button"
@@ -294,6 +295,11 @@ export function BackupPage() {
               </time>
             </p>
             <Counts counts={prepared.counts} />
+            <p>
+              물주기 일정{' '}
+              {prepared.data.plants.filter((p) => p.wateringSchedule).length}개
+              · ZIP v{prepared.formatVersion}
+            </p>
             {prepared.formatVersion === 1 && (
               <p>
                 ZIP v1에는 즐겨찾기가 없어요. 복원하면 현재 즐겨찾기도 모두
@@ -342,9 +348,16 @@ export function BackupPage() {
       >
         <h2 id="backup-confirm-title">현재 데이터를 전체 교체할까요?</h2>
         <p>
-          이 기기의 식물·일기·사진·관리 기록과 식물등 즐겨찾기가 모두 삭제되고
-          선택한 백업의 데이터로 바뀌어요. 이 작업은 되돌릴 수 없어요.
+          이 기기의 식물·일기·사진·관리 기록과 식물등 즐겨찾기, 물주기 일정이
+          모두 삭제되고 선택한 백업의 데이터로 바뀌어요. 이 작업은 되돌릴 수
+          없어요.
         </p>
+        {prepared && prepared.formatVersion < 3 && (
+          <p>
+            이 백업에는 물주기 일정이 없어 현재 물주기 설정과 미룬 일정이 모두
+            사라져요.
+          </p>
+        )}
         {prepared?.formatVersion === 1 && (
           <p>
             ZIP v1에는 즐겨찾기가 없어 복원 후 현재 즐겨찾기가 모두 삭제돼요.

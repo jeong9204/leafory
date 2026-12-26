@@ -29,6 +29,7 @@ export interface PlantView {
   plant: Plant
   cover?: Blob
   lastWatered?: string
+  waterings: CareEvent[]
   lightMinutes?: number
   recordCount: number
   entries: PlantTimelineEntry[]
@@ -128,7 +129,11 @@ export async function loadPlant(
   return {
     plant,
     cover: photo?.blob,
-    lastWatered: care.find((e) => e.eventType === 'watering')?.occurredAt,
+    waterings: care.filter((e) => e.eventType === 'watering'),
+    lastWatered: care.find(
+      (e) =>
+        e.eventType === 'watering' && Date.parse(e.occurredAt) <= Date.now(),
+    )?.occurredAt,
     lightMinutes: lights.length
       ? lights.reduce((sum, e) => sum + (e.durationMinutes ?? 0), 0)
       : undefined,

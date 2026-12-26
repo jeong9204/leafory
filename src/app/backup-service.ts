@@ -18,7 +18,7 @@ import {
 } from '../lib/backup-zip'
 import type { AsyncZippable } from 'fflate'
 
-export const BACKUP_VERSION = 2
+export const BACKUP_VERSION = 3
 const extensions: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -36,7 +36,7 @@ interface Manifest {
 export interface PreparedBackup {
   data: LocalDataSnapshot
   createdAt: string
-  formatVersion: 1 | 2
+  formatVersion: 1 | 2 | 3
   counts: ReturnType<typeof snapshotCounts>
   sizeBytes: number
 }
@@ -67,7 +67,9 @@ export async function exportBackup(repos: Repositories, now = new Date()) {
   }
   const manifest: Manifest = {
     format: 'leafory-backup',
-    formatVersion: BACKUP_VERSION,
+    formatVersion: data.plants.some((plant) => plant.wateringSchedule)
+      ? BACKUP_VERSION
+      : 2,
     createdAt: now.toISOString(),
     data: { ...data, photos },
   }
@@ -109,7 +111,7 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   const manifest = raw as Manifest
   if (
     manifest.format !== 'leafory-backup' ||
-    ![1, BACKUP_VERSION].includes(manifest.formatVersion)
+    ![1, 2, BACKUP_VERSION].includes(manifest.formatVersion)
   )
     invalid('지원하지 않는 백업 형식 또는 버전입니다.')
   validateInstant(manifest.createdAt, '백업 생성 시각')
@@ -152,10 +154,15 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
       manifest.formatVersion === 1 ? [] : manifest.data.lightPresets,
   }
   validateSnapshot(data)
+  if (
+    manifest.formatVersion < 3 &&
+    data.plants.some((plant) => Object.hasOwn(plant, 'wateringSchedule'))
+  )
+    invalid('이전 ZIP 버전에는 물주기 일정이 포함될 수 없어요.')
   return {
     data,
     createdAt: manifest.createdAt,
-    formatVersion: manifest.formatVersion as 1 | 2,
+    formatVersion: manifest.formatVersion as 1 | 2 | 3,
     counts: snapshotCounts(data),
     sizeBytes:
       files['metadata.json'].length +

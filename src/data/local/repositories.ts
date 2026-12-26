@@ -160,7 +160,15 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
 
   const plants = crud<Plant>({
     table: db.plants,
-    keys: ['name', 'species', 'acquiredAt', 'status', 'memo', 'coverPhotoId'],
+    keys: [
+      'name',
+      'species',
+      'acquiredAt',
+      'status',
+      'memo',
+      'coverPhotoId',
+      'wateringSchedule',
+    ],
     timestamped: true,
     validate: validatePlant,
     relations: async (plant) => {
@@ -212,14 +220,32 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     },
     remove: (photo) => clearCovers([photo.id]),
   })
+  // Clear a one-off change when its reference is edited or removed.
+  async function checkWateringReference(event: CareEvent, removing: boolean) {
+    const plant = await db.plants.get(event.plantId)
+    if (!plant) notFound('식물')
+    const schedule = plant.wateringSchedule
+    const anchor = schedule?.exception
+    if (!anchor || anchor.eventId !== event.id) return
+    if (
+      !removing &&
+      event.eventType === 'watering' &&
+      event.occurredAt === anchor.occurredAt
+    )
+      return
+    const config = { ...schedule }
+    delete config.exception
+    await plants.update(plant.id, { wateringSchedule: config })
+  }
+
   const careEvents = crud<CareEvent>({
     table: db.careEvents,
     keys: ['plantId', 'eventType', 'occurredAt', 'durationMinutes', 'memo'],
     timestamped: true,
     validate: validateCareEvent,
     normalize: (event) => ({ ...event, occurredAt: utc(event.occurredAt) }),
-    relations: (event) => plantExists(event.plantId),
-    remove: async () => {},
+    relations: (event) => checkWateringReference(event, false),
+    remove: (event) => checkWateringReference(event, true),
   })
   const lightPresets = crud<LightPreset>({
     table: db.lightPresets,

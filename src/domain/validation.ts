@@ -5,6 +5,7 @@ import type {
   DiaryPhoto,
   Plant,
   LightPreset,
+  WateringSchedule,
 } from './models'
 
 export function invalid(message: string): never {
@@ -78,8 +79,51 @@ function timestamps(value: {
   if (value.updatedAt !== undefined)
     validateInstant(value.updatedAt, 'updatedAt')
 }
+export function validateSchedule(value: WateringSchedule) {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    invalid('물주기 설정을 확인해 주세요.')
+  if (
+    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.time) ||
+    typeof value.time !== 'string'
+  )
+    invalid('확인 시각을 입력해 주세요.')
+  if (value.mode === 'manual') {
+    if (!Number.isInteger(value.days) || value.days < 1 || value.days > 365)
+      invalid('물주기 주기는 1~365일 사이의 정수로 입력해 주세요.')
+  } else if (value.mode !== 'recommended' || 'days' in value)
+    invalid('물주기 설정 방식을 확인해 주세요.')
+  const allowed = ['mode', 'time', 'days', 'exception']
+  if (Object.keys(value).some((k) => !allowed.includes(k)))
+    invalid('알 수 없는 물주기 설정이에요.')
+  const e = value.exception
+  if (e === undefined) return
+  if (
+    !e ||
+    typeof e !== 'object' ||
+    Array.isArray(e) ||
+    Object.keys(e).some(
+      (k) => !['kind', 'eventId', 'occurredAt', 'date', 'reason'].includes(k),
+    ) ||
+    !['skip', 'snooze'].includes(e.kind)
+  )
+    invalid('물주기 일정이 올바르지 않아요.')
+  validateUuid(e.eventId)
+  validateInstant(e.occurredAt, '물주기 기준 시각')
+  validateDate(e.date)
+  if (
+    e.reason !== undefined &&
+    (e.kind !== 'snooze' ||
+      typeof e.reason !== 'string' ||
+      !e.reason.trim() ||
+      e.reason.length > 200)
+  )
+    invalid('미루기 사유를 200자 이내로 입력해 주세요.')
+}
+
 export function validatePlant(value: Plant) {
   timestamps(value)
+  if (value.wateringSchedule !== undefined)
+    validateSchedule(value.wateringSchedule)
   text(value.name, 'name', true)
   text(value.species, 'species')
   text(value.memo, 'memo')

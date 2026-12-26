@@ -41,6 +41,7 @@ export const recordFields = {
     'status',
     'memo',
     'coverPhotoId',
+    'wateringSchedule',
     'createdAt',
     'updatedAt',
   ],
@@ -169,9 +170,21 @@ export function validateSnapshot(
   for (const p of data.photos)
     if (p.entryId && diaries.get(p.entryId)?.plantId !== p.plantId)
       invalid('백업 사진의 일기 연결이 올바르지 않습니다.')
-  for (const p of data.plants)
+  const events = new Map(data.careEvents.map((e) => [e.id, e]))
+  for (const p of data.plants) {
+    const anchor = p.wateringSchedule?.exception
+    if (anchor) {
+      const event = events.get(anchor.eventId)
+      if (
+        event?.plantId !== p.id ||
+        event.eventType !== 'watering' ||
+        event.occurredAt !== anchor.occurredAt
+      )
+        invalid('물주기 일정과 연결된 기록을 확인해 주세요.')
+    }
     if (p.coverPhotoId && photos.get(p.coverPhotoId)?.plantId !== p.id)
       invalid('백업 대표 사진의 연결이 올바르지 않습니다.')
+  }
 }
 export function snapshotCounts(data: LocalDataSnapshot): DataCounts {
   return {
