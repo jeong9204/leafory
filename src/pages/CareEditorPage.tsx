@@ -139,7 +139,8 @@ function CareForm({
       void navigation.back()
     } catch (cause) {
       setError(
-        cause instanceof RepositoryError && cause.code === 'VALIDATION'
+        cause instanceof RepositoryError &&
+          (cause.code === 'VALIDATION' || cause.code === 'CONFLICT')
           ? cause.message
           : '저장하지 못했어요. 입력 내용을 유지했으니 다시 시도해 주세요.',
       )
@@ -158,6 +159,20 @@ function CareForm({
       {guard}
       <fieldset disabled={busy} className="editor-fields surface">
         <legend className="sr-only">관리 기록 정보</legend>
+        {initial?.lightOccurrence && (
+          <p className="care-field-note">
+            {initial.lightOccurrence.source === 'auto'
+              ? '자동 등록'
+              : '완료 확인'}{' '}
+            · {initial.lightOccurrence.date} 회차 · 실제 시작{' '}
+            {localDateTime(new Date(initial.lightOccurrence.startedAt)).replace(
+              'T',
+              ' ',
+            )}{' '}
+            · 기록 시각은 종료 시각이에요. 수정하거나 삭제해도 다시 등록되지
+            않아요.
+          </p>
+        )}
         <label htmlFor="care-type">관리 종류</label>
         <select
           id="care-type"

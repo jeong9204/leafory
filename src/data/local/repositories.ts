@@ -168,6 +168,7 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
       'memo',
       'coverPhotoId',
       'wateringSchedule',
+      'lightSchedule',
     ],
     timestamped: true,
     validate: validatePlant,
@@ -240,7 +241,14 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
 
   const careEvents = crud<CareEvent>({
     table: db.careEvents,
-    keys: ['plantId', 'eventType', 'occurredAt', 'durationMinutes', 'memo'],
+    keys: [
+      'lightOccurrence',
+      'plantId',
+      'eventType',
+      'occurredAt',
+      'durationMinutes',
+      'memo',
+    ],
     timestamped: true,
     validate: validateCareEvent,
     normalize: (event) => ({ ...event, occurredAt: utc(event.occurredAt) }),
@@ -344,6 +352,16 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     },
     plants: {
       ...plants,
+      listAutoLights: () =>
+        read(() =>
+          db.plants
+            .filter((p) =>
+              Boolean(
+                p.lightSchedule?.enabled && p.lightSchedule.mode === 'auto',
+              ),
+            )
+            .toArray(),
+        ),
       list: () => read(async () => (await db.plants.toArray()).sort(newest)),
     },
     diaries: {

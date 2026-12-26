@@ -1,3 +1,4 @@
+import { LightScheduleCard } from '../components/plant-detail/LightScheduleCard'
 import {
   NavigationLink as Link,
   BackLink,
@@ -139,6 +140,7 @@ export function PlantDetailPage() {
         plant={plant}
         events={view.waterings}
       />
+      <LightScheduleCard key={`recurring-${plant.id}`} plant={plant} />
       <RecentLightCard key={plant.id} plantId={plant.id} />
       <LightTimerCard plantId={plant.id} />
       <PlantRecordTabs

@@ -42,6 +42,7 @@ export const recordFields = {
     'memo',
     'coverPhotoId',
     'wateringSchedule',
+    'lightSchedule',
     'createdAt',
     'updatedAt',
   ],
@@ -76,6 +77,7 @@ export const recordFields = {
   careEvents: [
     'id',
     'plantId',
+    'lightOccurrence',
     'eventType',
     'occurredAt',
     'durationMinutes',
@@ -171,6 +173,23 @@ export function validateSnapshot(
     if (p.entryId && diaries.get(p.entryId)?.plantId !== p.plantId)
       invalid('백업 사진의 일기 연결이 올바르지 않습니다.')
   const events = new Map(data.careEvents.map((e) => [e.id, e]))
+  const owners = new Map<string, string>()
+  function own(id: string, plantId: string) {
+    if (owners.has(id) && owners.get(id) !== plantId)
+      invalid('반복 일정과 식물 연결이 잘못됐어요.')
+    owners.set(id, plantId)
+  }
+  for (const p of data.plants)
+    if (p.lightSchedule) own(p.lightSchedule.id, p.id)
+  const occurrences = new Set<string>()
+  for (const event of data.careEvents) {
+    const source = event.lightOccurrence
+    if (!source) continue
+    own(source.scheduleId, event.plantId)
+    const key = [event.plantId, source.scheduleId, source.date].join(':')
+    if (occurrences.has(key)) invalid('중복된 식물등 일정 기록이에요.')
+    occurrences.add(key)
+  }
   for (const p of data.plants) {
     const anchor = p.wateringSchedule?.exception
     if (anchor) {

@@ -18,7 +18,7 @@ import {
 } from '../lib/backup-zip'
 import type { AsyncZippable } from 'fflate'
 
-export const BACKUP_VERSION = 3
+export const BACKUP_VERSION = 4
 const extensions: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -36,7 +36,7 @@ interface Manifest {
 export interface PreparedBackup {
   data: LocalDataSnapshot
   createdAt: string
-  formatVersion: 1 | 2 | 3
+  formatVersion: 1 | 2 | 3 | 4
   counts: ReturnType<typeof snapshotCounts>
   sizeBytes: number
 }
@@ -67,9 +67,13 @@ export async function exportBackup(repos: Repositories, now = new Date()) {
   }
   const manifest: Manifest = {
     format: 'leafory-backup',
-    formatVersion: data.plants.some((plant) => plant.wateringSchedule)
-      ? BACKUP_VERSION
-      : 2,
+    formatVersion:
+      data.plants.some((p) => p.lightSchedule) ||
+      data.careEvents.some((e) => e.lightOccurrence)
+        ? BACKUP_VERSION
+        : data.plants.some((plant) => plant.wateringSchedule)
+          ? 3
+          : 2,
     createdAt: now.toISOString(),
     data: { ...data, photos },
   }
@@ -111,7 +115,7 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   const manifest = raw as Manifest
   if (
     manifest.format !== 'leafory-backup' ||
-    ![1, 2, BACKUP_VERSION].includes(manifest.formatVersion)
+    ![1, 2, 3, BACKUP_VERSION].includes(manifest.formatVersion)
   )
     invalid('지원하지 않는 백업 형식 또는 버전입니다.')
   validateInstant(manifest.createdAt, '백업 생성 시각')
@@ -155,6 +159,12 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   }
   validateSnapshot(data)
   if (
+    manifest.formatVersion < 4 &&
+    (data.plants.some((p) => Object.hasOwn(p, 'lightSchedule')) ||
+      data.careEvents.some((e) => Object.hasOwn(e, 'lightOccurrence')))
+  )
+    invalid('이전 ZIP 버전에는 식물등 반복 일정이 포함될 수 없어요.')
+  if (
     manifest.formatVersion < 3 &&
     data.plants.some((plant) => Object.hasOwn(plant, 'wateringSchedule'))
   )
@@ -162,7 +172,7 @@ export async function prepareBackup(file: Blob): Promise<PreparedBackup> {
   return {
     data,
     createdAt: manifest.createdAt,
-    formatVersion: manifest.formatVersion as 1 | 2 | 3,
+    formatVersion: manifest.formatVersion as 1 | 2 | 3 | 4,
     counts: snapshotCounts(data),
     sizeBytes:
       files['metadata.json'].length +

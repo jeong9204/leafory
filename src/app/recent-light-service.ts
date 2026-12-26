@@ -2,6 +2,7 @@ import { RepositoryError } from '../domain/errors'
 import type { CareEvent } from '../domain/models'
 import type { Repositories } from '../domain/repositories'
 import { localDateKey } from '../domain/calendar'
+import { overlappingLight } from '../domain/light-schedule'
 import { careInput } from './care-service'
 
 export function recentLight(events: CareEvent[], now = new Date()) {
@@ -95,6 +96,18 @@ export async function saveRecentLight(
       throw new RepositoryError(
         'VALIDATION',
         '미래 시각은 완료 기록으로 등록할 수 없어요.',
+      )
+    const end = new Date(input.occurredAt)
+    if (
+      overlappingLight(
+        events.filter((e) => e.lightOccurrence),
+        new Date(end.getTime() - duration * 60000),
+        end,
+      )
+    )
+      throw new RepositoryError(
+        'CONFLICT',
+        '해당 시간대의 반복 일정 기록이 이미 있어요. 기존 기록을 확인해 주세요.',
       )
     const duplicate = events.some(
       (event) =>

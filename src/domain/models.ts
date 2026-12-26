@@ -17,7 +17,24 @@ export type WateringSchedule = WateringConfig & {
   }
 }
 
+export interface LightConfig {
+  name: string
+  enabled: boolean
+  start: string
+  end: string
+  weekdays: number[]
+  mode: 'manual' | 'confirm' | 'auto'
+  memo?: string
+}
+export interface LightSchedule extends LightConfig {
+  id: UUID
+  from: LocalDate
+  pausedThrough?: LocalDate
+  skipDate?: LocalDate
+  reviewThrough?: LocalDate
+}
 export interface Plant {
+  lightSchedule?: LightSchedule
   wateringSchedule?: WateringSchedule
   id: UUID
   name: string
@@ -50,6 +67,12 @@ export interface DiaryPhoto {
   sortOrder: number
 }
 export interface CareEvent {
+  lightOccurrence?: {
+    startedAt: IsoDateTime
+    scheduleId: UUID
+    date: LocalDate
+    source: 'auto' | 'confirm'
+  }
   id: UUID
   plantId: UUID
   eventType: 'watering' | 'grow_light' | 'repotting' | 'fertilizing'

@@ -1,3 +1,4 @@
+import { overlappingLight } from '../domain/light-schedule'
 import type { CareEvent } from '../domain/models'
 import type { Repositories } from '../domain/repositories'
 import { RepositoryError } from '../domain/errors'
@@ -89,7 +90,47 @@ export async function saveCare(
       // Editing only a memo/type must not round an existing event's seconds.
       if (localDateTime(new Date(previous.occurredAt)) === fields.dateTime)
         input.occurredAt = previous.occurredAt
-      return tx.careEvents.update(eventId, input)
+      const source = previous.lightOccurrence
+      if (!source) return tx.careEvents.update(eventId, input)
+      if (input.eventType !== 'grow_light')
+        return tx.careEvents.update(eventId, {
+          ...input,
+          lightOccurrence: undefined,
+        })
+      // Keep the confirmed start, including rest periods, when only the memo changes.
+      const finish = Date.parse(input.occurredAt)
+      const latestStart = finish - input.durationMinutes! * 60000
+      const start =
+        input.occurredAt === previous.occurredAt
+          ? Math.min(Date.parse(source.startedAt), latestStart)
+          : latestStart
+      if (!Number.isFinite(new Date(start).getTime()))
+        throw new RepositoryError(
+          'VALIDATION',
+          '사용 시간 범위를 확인해 주세요.',
+        )
+      return tx.careEvents.update(eventId, {
+        ...input,
+        lightOccurrence: {
+          ...source,
+          startedAt: new Date(start).toISOString(),
+        },
+      })
+    }
+    if (input.eventType === 'grow_light') {
+      const end = new Date(input.occurredAt)
+      const events = await tx.careEvents.listByPlant(plantId)
+      if (
+        overlappingLight(
+          events.filter((e) => e.lightOccurrence),
+          new Date(end.getTime() - input.durationMinutes! * 60000),
+          end,
+        )
+      )
+        throw new RepositoryError(
+          'CONFLICT',
+          '이 시간에 등록된 반복 기록이 있어요. 기존 기록을 확인해 주세요.',
+        )
     }
     return tx.careEvents.create({ ...input, plantId })
   })

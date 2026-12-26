@@ -6,6 +6,7 @@ import type {
   Plant,
   LightPreset,
   WateringSchedule,
+  LightSchedule,
 } from './models'
 
 export function invalid(message: string): never {
@@ -120,7 +121,59 @@ export function validateSchedule(value: WateringSchedule) {
     invalid('미루기 사유를 200자 이내로 입력해 주세요.')
 }
 
+export function validateLightSchedule(s: LightSchedule) {
+  if (
+    !s ||
+    typeof s !== 'object' ||
+    Array.isArray(s) ||
+    Object.keys(s).some(
+      (k) =>
+        ![
+          'id',
+          'name',
+          'enabled',
+          'start',
+          'end',
+          'weekdays',
+          'mode',
+          'memo',
+          'from',
+          'pausedThrough',
+          'skipDate',
+          'reviewThrough',
+        ].includes(k),
+    )
+  )
+    invalid('식물등 반복 설정을 확인해 주세요.')
+  validateUuid(s.id)
+  text(s.name, '일정 이름', true)
+  text(s.memo, '일정 메모')
+  if (s.name.length > 80 || (s.memo?.length ?? 0) > 3000)
+    invalid('이름은 80자, 메모는 3,000자 이내로 입력해 주세요.')
+  if (
+    typeof s.enabled !== 'boolean' ||
+    typeof s.mode !== 'string' ||
+    !['manual', 'confirm', 'auto'].includes(s.mode)
+  )
+    invalid('기록 방식을 확인해 주세요.')
+  for (const t of [s.start, s.end])
+    if (typeof t !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))
+      invalid('시작과 종료 시각을 입력해 주세요.')
+  if (s.start === s.end) invalid('시작과 종료 시각을 다르게 설정해 주세요.')
+  if (
+    !Array.isArray(s.weekdays) ||
+    !s.weekdays.length ||
+    s.weekdays.some((day) => !Number.isInteger(day) || day < 0 || day > 6) ||
+    new Set(s.weekdays).size !== s.weekdays.length
+  )
+    invalid('반복 요일을 선택해 주세요.')
+  validateDate(s.from)
+  for (const d of [s.skipDate, s.pausedThrough, s.reviewThrough])
+    if (d !== undefined) validateDate(d)
+}
 export function validatePlant(value: Plant) {
+  if (value.lightSchedule !== undefined)
+    validateLightSchedule(value.lightSchedule)
   timestamps(value)
   if (value.wateringSchedule !== undefined)
     validateSchedule(value.wateringSchedule)
@@ -171,6 +224,31 @@ export function validateLightPreset(value: LightPreset) {
     invalid('durationMinutes: 양의 정수(분)가 필요합니다.')
 }
 export function validateCareEvent(value: CareEvent) {
+  const source = value.lightOccurrence
+  if (source !== undefined) {
+    if (
+      !source ||
+      typeof source !== 'object' ||
+      Array.isArray(source) ||
+      Object.keys(source).some(
+        (k) => !['startedAt', 'scheduleId', 'date', 'source'].includes(k),
+      ) ||
+      value.eventType !== 'grow_light' ||
+      typeof source.source !== 'string' ||
+      !['auto', 'confirm'].includes(source.source)
+    )
+      invalid('식물등 반복 기록 정보가 올바르지 않아요.')
+    validateInstant(source.startedAt, '식물등 반복 시작')
+    const span = Date.parse(value.occurredAt) - Date.parse(source.startedAt)
+    if (
+      !Number.isFinite(span) ||
+      span <= 0 ||
+      span < (value.durationMinutes ?? 0) * 60000
+    )
+      invalid('식물등 반복 기록의 시간 범위가 올바르지 않아요.')
+    validateUuid(source.scheduleId)
+    validateDate(source.date)
+  }
   timestamps(value)
   validateUuid(value.plantId, 'plantId')
   validateInstant(value.occurredAt, 'occurredAt')

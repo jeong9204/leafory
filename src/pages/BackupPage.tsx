@@ -233,9 +233,10 @@ export function BackupPage() {
         </p>
         <p className="field-hint">
           진행 중·일시정지 타이머는 ZIP에 포함되지 않아요. 타이머를 완료한 뒤
-          백업해 주세요. 타이머가 남아 있으면 전체 복원은 할 수 없어요. 새
-          백업은 물주기 일정이 있으면 ZIP v3, 없으면 ZIP v2로 저장돼요. ZIP v3는
-          물주기 일정을 지원하는 앱에서 열 수 있어요.
+          백업해 주세요. 타이머가 남아 있으면 전체 복원은 할 수 없어요. 식물등
+          반복 일정이나 해당 기록이 있으면 ZIP v4, 물주기 일정만 있으면 ZIP v3,
+          두 일정 모두 없으면 ZIP v2로 저장돼요. ZIP v4는 반복 일정을 지원하는
+          앱에서 열 수 있어요.
         </p>
         <button
           type="button"
@@ -298,7 +299,9 @@ export function BackupPage() {
             <p>
               물주기 일정{' '}
               {prepared.data.plants.filter((p) => p.wateringSchedule).length}개
-              · ZIP v{prepared.formatVersion}
+              · 식물등 반복 일정{' '}
+              {prepared.data.plants.filter((p) => p.lightSchedule).length}개 ·
+              ZIP v{prepared.formatVersion}
             </p>
             {prepared.formatVersion === 1 && (
               <p>
@@ -351,6 +354,10 @@ export function BackupPage() {
           이 기기의 식물·일기·사진·관리 기록과 식물등 즐겨찾기, 물주기 일정이
           모두 삭제되고 선택한 백업의 데이터로 바뀌어요. 이 작업은 되돌릴 수
           없어요.
+        </p>
+        <p>
+          기존 식물등 반복 설정과 처리 상태도 선택한 백업으로 교체돼요. ZIP
+          v1~v3에는 반복 일정이 없어 현재 일정이 사라져요.
         </p>
         {prepared && prepared.formatVersion < 3 && (
           <p>

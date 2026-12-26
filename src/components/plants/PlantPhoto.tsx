@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Sprout } from 'lucide-react'
 interface PhotoProps {
   blob?: Blob
@@ -15,7 +15,7 @@ function BlobPhoto({
   height,
 }: PhotoProps & { blob: Blob }) {
   const image = useRef<HTMLImageElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const url = URL.createObjectURL(blob)
     if (image.current) image.current.src = url
     return () => URL.revokeObjectURL(url)

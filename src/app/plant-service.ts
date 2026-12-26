@@ -115,7 +115,7 @@ export async function loadPlant(
       date: localDateKey(new Date(event.occurredAt)),
       title:
         event.eventType === 'grow_light'
-          ? `식물등 ${event.durationMinutes}분`
+          ? `식물등 ${event.durationMinutes}분${event.lightOccurrence?.source === 'auto' ? ' · 자동 등록' : event.lightOccurrence ? ' · 완료 확인' : ''}`
           : eventTitles[event.eventType],
       description: event.memo || '',
     })),
