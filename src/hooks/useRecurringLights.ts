@@ -21,13 +21,23 @@ export function useRecurringLights() {
     }
     // Allow StrictMode to cancel its probe before starting a write.
     const startup = window.setTimeout(check, 0)
-    const tick = window.setInterval(check, 60000)
+    let tick: number
+    function arm() {
+      tick = window.setTimeout(
+        () => {
+          void check()
+          arm()
+        },
+        60000 - (Date.now() % 60000),
+      )
+    }
+    arm()
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
     return () => {
       stopped = true
       window.clearTimeout(startup)
-      window.clearInterval(tick)
+      window.clearTimeout(tick)
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }

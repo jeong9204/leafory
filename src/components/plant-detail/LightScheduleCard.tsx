@@ -10,6 +10,7 @@ import {
   plannedMinutes,
   endFromPreset,
   lightAgenda,
+  slotLabel,
 } from '../../domain/light-schedule'
 import type { LightSlot } from '../../domain/light-schedule'
 import { useRepositories } from '../../app/repository-context'
@@ -32,17 +33,6 @@ const defaults: LightConfig = {
   weekdays: repeats.daily,
   mode: 'confirm',
 }
-function slotLabel(slot: LightSlot) {
-  return (
-    slot.date +
-    ' · ' +
-    localDateTime(slot.start).slice(11) +
-    ' ~ ' +
-    (localDateKey(slot.end) !== slot.date ? '다음 날 ' : '') +
-    localDateTime(slot.end).slice(11)
-  )
-}
-
 function ScheduleEditor({
   initial,
   plantId,
@@ -235,7 +225,7 @@ function ScheduleEditor({
   )
 }
 
-function Completion({
+export function LightCompletion({
   slot,
   onSubmit,
 }: {
@@ -544,7 +534,7 @@ export function LightScheduleCard({ plant }: { plant: Plant }) {
             />
           )}
           {panel === 'confirm' && pending && (
-            <Completion
+            <LightCompletion
               key={pending.date}
               slot={pending}
               onSubmit={(a) => void act(a)}

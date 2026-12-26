@@ -66,7 +66,12 @@ export function firstStart(config: LightConfig, now: Date) {
 }
 
 // The cursor is inclusive and only advances in the same transaction as the record.
-export function lightAgenda(plantId: string, s: LightSchedule, now: Date) {
+export function lightAgenda(
+  plantId: string,
+  s: LightSchedule,
+  now: Date,
+  limit = 2,
+) {
   const today = localDateKey(now)
   const paused = Boolean(s.pausedThrough && s.pausedThrough >= today)
   const skipped = s.skipDate === today
@@ -84,11 +89,11 @@ export function lightAgenda(plantId: string, s: LightSchedule, now: Date) {
       return
     return occurrence(s, day)
   }
-  // Only the oldest two are needed to distinguish a single item from a backlog.
+  // Two slots distinguish a backlog. The care list requests a bounded preview.
   if (s.enabled && !paused && s.mode !== 'manual') {
     for (
       let day = s.from;
-      day <= today && pending.length < 2;
+      day <= today && pending.length < Math.max(2, limit);
       day = shiftDate(day, 1)
     ) {
       const slot = slotFor(day)
@@ -125,6 +130,7 @@ export function lightAgenda(plantId: string, s: LightSchedule, now: Date) {
     current,
     next,
     pending: due,
+    backlog: pending,
     review,
     skipped,
     paused,
@@ -150,4 +156,15 @@ export function overlappingLight(events: CareEvent[], start: Date, end: Date) {
         : finish - (event.durationMinutes ?? 0) * 60000
     return begin < end.getTime() && finish > start.getTime()
   })
+}
+
+export function slotLabel(slot: LightSlot) {
+  return (
+    slot.date +
+    ' · ' +
+    slot.start.toTimeString().slice(0, 5) +
+    ' ~ ' +
+    (localDateKey(slot.end) !== slot.date ? '다음 날 ' : '') +
+    slot.end.toTimeString().slice(0, 5)
+  )
 }

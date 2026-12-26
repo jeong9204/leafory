@@ -1,3 +1,4 @@
+import { afterCareRestore } from '../app/care-preferences'
 import {
   NavigationLink as Link,
   BackLink,
@@ -182,6 +183,7 @@ export function BackupPage() {
     setSuccess('')
     try {
       await restoreBackup(repositories, prepared)
+      afterCareRestore()
       invalidate()
       setOpen(false)
       setPrepared(undefined)

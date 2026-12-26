@@ -88,6 +88,11 @@ export function RecentLightCard({ plantId }: { plantId: string }) {
       className="recent-light surface"
       aria-label="최근 식물등 기록으로 등록"
       aria-busy={busy}
+      data-unsaved={
+        editing !== null || (!saved && (completed || duplicateConfirmed))
+          ? 'true'
+          : undefined
+      }
     >
       <h2>식물등 빠른 기록</h2>
       <h3>즐겨찾기</h3>

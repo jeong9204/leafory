@@ -352,6 +352,12 @@ export function createLocalRepositories(db: LeaforyDatabase): Repositories {
     },
     plants: {
       ...plants,
+      listScheduled: () =>
+        read(() =>
+          db.plants
+            .filter((p) => Boolean(p.wateringSchedule || p.lightSchedule))
+            .toArray(),
+        ),
       listAutoLights: () =>
         read(() =>
           db.plants

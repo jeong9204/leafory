@@ -16,7 +16,8 @@ import {
 
 export type ScheduleAction =
   | { type: 'save'; config: LightConfig }
-  | { type: 'delete' | 'pause' | 'resume' | 'skipToday' }
+  | { type: 'delete' | 'pause' | 'resume' }
+  | { type: 'skipToday'; date?: string }
   | { type: 'pauseUntil'; through: string }
   | { type: 'dismiss'; date: string }
   | { type: 'confirm'; date: string; start: Date; end: Date; minutes: number }
@@ -89,16 +90,18 @@ export function changeLightSchedule(
     }
     const agenda = lightAgenda(plant.id, schedule, now)
     if (action.type === 'skipToday') {
+      const date = action.date ?? today
+      const slot = date === today ? agenda.todaySlot : agenda.current
+      if (!slot || slot.date !== date || slot.end <= now)
+        invalid('건너뛸 일정이 없어요.')
       if (
         schedule.skipDate &&
-        schedule.skipDate < today &&
+        schedule.skipDate !== date &&
         schedule.from <= schedule.skipDate &&
         agenda.pending
       )
         conflict('미처리 회차를 먼저 확인해 주세요.')
-      if (!agenda.todaySlot || agenda.todaySlot.end <= now)
-        invalid('건너뛸 오늘 일정이 없어요.')
-      return save({ ...schedule, skipDate: today })
+      return save({ ...schedule, skipDate: date })
     }
     if (action.type === 'confirm' || action.type === 'dismiss') {
       const slot = agenda.pending

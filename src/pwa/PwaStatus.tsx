@@ -290,6 +290,9 @@ export function PwaStatus({
   if (!showInfo && !showBanner) return null
   return (
     <aside
+      data-update-prompt={
+        (waiting || changed) && !dismissed ? 'true' : undefined
+      }
       className={showInfo ? 'pwa-status pwa-app-info' : 'pwa-status'}
       aria-label={showInfo ? '앱 정보' : '앱 연결 및 업데이트'}
     >

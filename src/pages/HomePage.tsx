@@ -1,3 +1,4 @@
+import { CareCenter } from '../components/care/CareCenter'
 import { NavigationLink as Link } from '../components/navigation/NavigationLink'
 import {
   Archive,
@@ -74,6 +75,7 @@ export function HomePage() {
           </Link>
         </div>
       </header>
+      <CareCenter />
       <section
         id="my-plants"
         aria-labelledby="plants-heading"

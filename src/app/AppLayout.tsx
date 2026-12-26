@@ -1,3 +1,5 @@
+import { CareSettings } from '../components/care/CareSettings'
+import { CareCenter } from '../components/care/CareCenter'
 import { Link, Outlet, useLocation, useMatch } from 'react-router'
 import { useEffect, useState } from 'react'
 import { PwaStatus } from '../pwa/PwaStatus'
@@ -70,7 +72,13 @@ export function AppLayout() {
       )}
       <main id="main-content" className={hasOwnHeader ? '' : 'px-5 py-6'}>
         {pathname === '/settings' && <PwaStatus canUpdate showInfo />}
+        {pathname === '/settings' && <CareSettings />}
         <Outlet />
+        {!isHome &&
+          !isForm &&
+          (isDetail || pathname === '/calendar' || pathname === '/records') && (
+            <CareCenter compact />
+          )}
       </main>
       {!isForm && <BottomNavigation />}
     </div>

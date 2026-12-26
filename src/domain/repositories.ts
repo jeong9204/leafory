@@ -22,6 +22,7 @@ export interface EntityRepository<T extends { id: UUID; createdAt: string }> {
 }
 export interface PlantRepository extends EntityRepository<Plant> {
   list(): Promise<Plant[]>
+  listScheduled(): Promise<Plant[]>
   listAutoLights(): Promise<Plant[]>
 }
 export interface PlantChildRepository<

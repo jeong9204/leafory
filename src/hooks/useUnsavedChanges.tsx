@@ -32,6 +32,7 @@ export function useUnsavedChanges(dirty: boolean, saving = false) {
     guard: (
       <dialog
         ref={dialog}
+        data-unsaved={dirty || saving ? 'true' : undefined}
         className="delete-dialog"
         aria-labelledby="unsaved-heading"
         onCancel={(event) => {
