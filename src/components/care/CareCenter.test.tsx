@@ -321,7 +321,11 @@ it('직접 지정한 날짜와 기타 사유는 확인 희망 시각을 바꾸�
     detail.getByRole('textbox', { name: '기타 사유 (선택)' }),
     '합성 외출',
   )
-  fireEvent.change(detail.getByLabelText('다시 확인할 날짜'), {
+  const dateField = detail.getByLabelText('다시 확인할 날짜')
+  expect(dateField.closest('details')).not.toHaveAttribute('open')
+  await user.click(detail.getByText('원하는 날짜에 다시 알려줘'))
+  expect(dateField.closest('details')).toHaveAttribute('open')
+  fireEvent.change(dateField, {
     target: { value: due },
   })
   await click('선택한 날짜로 미루기')
@@ -346,4 +350,73 @@ it('기기 저장소가 차단돼도 같은 화면 세션의 자동 노출은 �
   expect(takeNewReminders(entries, session)).toHaveLength(1)
   expect(takeNewReminders(entries, session)).toHaveLength(0)
   expect(saveOptions(defaults)).toBe(false)
+})
+
+it('캘린더에서 노출을 끈 회차도 직접 열어 미루고 실제 기록 없이 날짜 점을 옮긴다', async () => {
+  saveOptions({ ...defaults, water: false })
+  const plant = await water()
+  renderApp(ctx.repos, '/calendar?date=' + today)
+  const row = await screen.findByRole('button', { name: /합성 바질 · 물주기/ })
+  await user.click(row)
+  await modal()
+  await click('내일 다시 알려줘')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('list', { name: '선택 날짜의 관리 일정' }),
+    ).toBeNull(),
+  )
+  expect(await ctx.repos.careEvents.listByPlant(plant.id)).toHaveLength(1)
+  expect(
+    (await ctx.repos.plants.getById(plant.id))?.wateringSchedule?.exception
+      ?.date,
+  ).toBe(shiftDate(today, 1))
+})
+it('캘린더의 종료 확인에서 분을 환산하고 실제 기록만 남긴다', async () => {
+  saveOptions({ ...defaults, light: false })
+  const p = await lamp()
+  renderApp(ctx.repos, '/calendar?date=' + today)
+  await user.click(
+    await screen.findByRole('button', { name: /합성 라임 · 식물등/ }),
+  )
+  await modal()
+  await click('사용 완료 기록하기')
+  fireEvent.change(screen.getByLabelText('사용 시간(분)'), {
+    target: { value: '87' },
+  })
+  expect(screen.getByText('실제 사용 1시간 27분')).toBeInTheDocument()
+  await click('완료 기록 저장')
+  const records = await screen.findByRole('list', { name: '선택 날짜의 기록' })
+  expect(within(records).getByText(/1시간 27분/)).toBeInTheDocument()
+  expect(
+    screen.queryByRole('list', { name: '선택 날짜의 관리 일정' }),
+  ).toBeNull()
+  expect(await ctx.repos.careEvents.listByPlant(p.id)).toHaveLength(1)
+})
+
+it('오늘 완료 후 다음 회차는 캘린더에만 미리 표시하고 미래 날짜의 완료·미루기를 막는다', async () => {
+  const p = await water()
+  renderApp(ctx.repos, '/calendar?date=' + today)
+  await modal()
+  await click('물주기 완료')
+  await click('물주기 기록 저장')
+  await screen.findByRole('list', { name: '선택 날짜의 기록' })
+  expect(
+    screen.queryByRole('list', { name: '선택 날짜의 관리 일정' }),
+  ).toBeNull()
+  const date = shiftDate(today, 4)
+  const day = await screen.findByRole('button', {
+    name: /7월 15일 .*관리 일정/,
+  })
+  await user.click(day)
+  expect(
+    screen.getByRole('heading', { name: /7월 15일/ }).querySelector('time'),
+  ).toHaveAttribute('datetime', date)
+  await user.click(
+    await screen.findByRole('button', { name: /합성 바질 · 물주기/ }),
+  )
+  await screen.findByRole('dialog')
+  expect(screen.queryByText('물주기 완료')).toBeNull()
+  expect(screen.queryByText('내일 다시 알려줘')).toBeNull()
+  expect(await ctx.repos.careEvents.listByPlant(p.id)).toHaveLength(2)
 })

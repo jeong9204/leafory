@@ -15,11 +15,13 @@ export function MonthCalendar({
   selected,
   today,
   records,
+  plans = [],
   onSelect,
 }: {
   selected: string
   today: string
   records: CalendarRecord[]
+  plans?: { date: string }[]
   onSelect: (date: string) => void
 }) {
   const root = useRef<HTMLTableElement>(null)
@@ -33,6 +35,8 @@ export function MonthCalendar({
     }
   }, [selected])
   const cells = calendarMonthCells(selected)
+  const counts = new Map<string, number>()
+  for (const { date } of plans) counts.set(date, (counts.get(date) ?? 0) + 1)
   const byDate = new Map<string, CalendarRecord[]>()
   for (const record of records)
     byDate.set(record.date, [...(byDate.get(record.date) ?? []), record])
@@ -80,6 +84,7 @@ export function MonthCalendar({
                 const kinds = calendarKinds.filter((kind) =>
                   dayRecords.some((r) => r.kind === kind),
                 )
+                const count = counts.get(date) ?? 0
                 const description = kinds.length
                   ? kinds
                       .map(
@@ -94,7 +99,7 @@ export function MonthCalendar({
                       type="button"
                       data-date={date}
                       tabIndex={date === selected ? 0 : -1}
-                      aria-label={`${Number(date.slice(0, 4))}년 ${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 ${weekdays[calendarWeekday(date)]}요일, ${description}`}
+                      aria-label={`${Number(date.slice(0, 4))}년 ${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 ${weekdays[calendarWeekday(date)]}요일, ${description}${count ? ', 관리 일정 ' + count + '건' : ''}`}
                       aria-pressed={date === selected}
                       aria-current={date === today ? 'date' : undefined}
                       onClick={() => onSelect(date)}
@@ -126,6 +131,7 @@ export function MonthCalendar({
                         {Number(date.slice(8))}
                       </span>
                       <span className="calendar-day-dots" aria-hidden="true">
+                        {count > 0 && <span className="plan-marker" />}
                         {kinds.map((kind) => (
                           <span key={kind} className={`calendar-dot ${kind}`} />
                         ))}

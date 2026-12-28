@@ -213,23 +213,26 @@ function WaterActions({
           3일 뒤 다시 알려줘
         </button>
       </div>
-      <label>
-        다시 확인할 날짜
-        <input
-          type="date"
-          min={shiftDate(localDateKey(today), 1)}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </label>
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={!date || date <= localDateKey(today)}
-        onClick={() => save({ type: 'snooze', until: { date }, reason: why })}
-      >
-        선택한 날짜로 미루기
-      </button>
+      <details className="care-custom">
+        <summary>원하는 날짜에 다시 알려줘</summary>
+        <label>
+          다시 확인할 날짜
+          <input
+            type="date"
+            min={shiftDate(localDateKey(today), 1)}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={!date || date <= localDateKey(today)}
+          onClick={() => save({ type: 'snooze', until: { date }, reason: why })}
+        >
+          선택한 날짜로 미루기
+        </button>
+      </details>
       <p>희망 시각 {config.time}은 유지돼요.</p>
       <button
         className="care-quiet"
@@ -285,6 +288,12 @@ function CareDetail({
         {item.conflict && <p>{item.conflict}</p>}
       </div>
       <fieldset className="care-fields">
+        {item.kind === 'water' && !plan?.due && (
+          <p>
+            확인 시각에 흙 상태를 살펴보세요. 실제 물주기는 식물 상세에서 기록할
+            수 있어요.
+          </p>
+        )}
         {item.kind === 'water' && plan?.due && (
           <WaterActions item={item} save={save} />
         )}
@@ -415,7 +424,8 @@ function ReminderDialog({
         <h2 id="care-title">
           {item
             ? item.kind === 'water'
-              ? item.plant.name + '의 흙을 확인해 주세요!'
+              ? item.plant.name +
+                (item.plan?.due ? '의 흙을 확인해 주세요!' : ' · 물주기 예정')
               : item.plant.name + ' · ' + titles[item.kind]
             : '확인할 관리 ' +
               (popup.type === 'summary' ? popup.items.length : 0) +
@@ -466,9 +476,22 @@ function obstructed() {
   )
 }
 const none: CareItem[] = []
-export function CareCenter({ compact = false }: { compact?: boolean }) {
+export function CareCenter({
+  compact = false,
+  children,
+}: {
+  compact?: boolean
+  children?: (
+    items: CareItem[],
+    select: (item: CareItem) => void,
+  ) => React.ReactNode
+}) {
   const { repositories, invalidate } = useRepositories()
-  const query = useCallback(() => loadCareList(repositories), [repositories])
+  const calendar = Boolean(children)
+  const query = useCallback(
+    () => loadCareList(repositories, undefined, calendar),
+    [repositories, calendar],
+  )
   const { result, reload } = useRepositoryQuery(query)
   const [options, setOptions] = useState(readOptions)
   const session = useRef(new Set<string>())
@@ -663,6 +686,7 @@ export function CareCenter({ compact = false }: { compact?: boolean }) {
   if (compact || !options.home)
     return (
       <>
+        {children?.(items, select)}
         {alerts}
         {message && (
           <p className="sr-only" role="status">

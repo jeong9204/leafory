@@ -11,6 +11,7 @@ import { RepositoryError } from '../domain/errors'
 export async function loadCareList(
   repos: Repositories,
   clock = () => new Date(),
+  includeNextCheck = false,
 ) {
   const plants = await repos.plants.listScheduled()
   if (!plants.length) return []
@@ -20,7 +21,9 @@ export async function loadCareList(
   )
   const now = clock()
   return sortCare(
-    plants.flatMap((p, i) => careForPlant(p, rows[i], now, timer?.plantId)),
+    plants.flatMap((p, i) =>
+      careForPlant(p, rows[i], now, timer?.plantId, includeNextCheck),
+    ),
   )
 }
 

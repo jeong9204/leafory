@@ -267,3 +267,63 @@ describe('관리 캘린더 화면', () => {
     await act(async () => fireEvent.focus(window))
   })
 })
+
+it('일정과 실제 기록을 구분하고 종류별로 필터링하며 미래 회차를 기록으로 저장하지 않는다', async () => {
+  const user = userEvent.setup()
+  await context.repos.plants.update(plantId, {
+    lightSchedule: {
+      id: crypto.randomUUID(),
+      enabled: true,
+      name: '아침',
+      mode: 'confirm',
+      from: '2032-01-01',
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+      start: '22:00',
+      end: '06:00',
+    },
+  })
+  await context.repos.diaries.create({
+    plantId,
+    entryDate: '2032-01-01',
+    condition: 'good',
+    title: '합성 사진 일기',
+  })
+  await open('2032-01-01')
+  const plans = await screen.findByRole('list', {
+    name: '선택 날짜의 관리 일정',
+  })
+  expect(within(plans).getByText(/다음 날 06:00/)).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('일정 1건 · 1개 기록')
+  await user.selectOptions(screen.getByLabelText('관리 종류'), 'grow_light')
+  expect(screen.queryByText('합성 사진 일기')).toBeNull()
+  await user.click(screen.getByLabelText('관리 일정'))
+  expect(
+    screen.queryByRole('list', { name: '선택 날짜의 관리 일정' }),
+  ).toBeNull()
+  await user.click(screen.getByLabelText('관리 일정'))
+  await user.click(
+    within(
+      screen.getByRole('list', { name: '선택 날짜의 관리 일정' }),
+    ).getByRole('link'),
+  )
+  expect(await context.repos.careEvents.listByPlant(plantId)).toHaveLength(0)
+})
+
+it('실제 기록 표시를 해제해도 데이터를 유지하고 날짜 이동 후 필터가 남는다', async () => {
+  const user = userEvent.setup()
+  const saved = await context.repos.careEvents.create({
+    plantId,
+    eventType: 'watering',
+    occurredAt: new Date(2026, 0, 2, 10).toISOString(),
+  })
+  await open()
+  await screen.findByRole('list', { name: '선택 날짜의 기록' })
+  await user.click(screen.getByLabelText('실제 기록'))
+  expect(day(2)).not.toHaveAccessibleName(/물주기 1건/)
+  await user.click(day(3))
+  await user.click(day(2))
+  expect(screen.queryByRole('list', { name: '선택 날짜의 기록' })).toBeNull()
+  await user.click(screen.getByLabelText('실제 기록'))
+  expect(day(2)).toHaveAccessibleName(/물주기 1건/)
+  expect(await context.repos.careEvents.getById(saved.id)).toEqual(saved)
+})

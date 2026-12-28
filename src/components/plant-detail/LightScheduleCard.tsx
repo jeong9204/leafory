@@ -271,6 +271,14 @@ export function LightCompletion({
         />
       </label>
       <p>
+        {Number(minutes) > 0 &&
+          Number(minutes) < 1440 &&
+          Number.isInteger(Number(minutes)) && (
+            <>
+              <strong>실제 사용 {durationLabel(Number(minutes))}</strong>
+              <br />
+            </>
+          )}
         시작일은 {slot.date}로 유지해 주세요. 사용하지 않은 시간은 분 단위로 뺄
         수 있어요.
       </p>

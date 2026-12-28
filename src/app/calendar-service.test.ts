@@ -112,6 +112,7 @@ describe('Repository 기반 캘린더 조회', () => {
     expect(await loadCalendar(context.repos)).toEqual({
       plants: [],
       records: [],
+      histories: new Map(),
     })
   })
   it('시간대 오프셋이 다른 기록은 실제 시각 순으로 정렬한다', async () => {

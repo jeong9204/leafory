@@ -74,11 +74,9 @@ export function AppLayout() {
         {pathname === '/settings' && <PwaStatus canUpdate showInfo />}
         {pathname === '/settings' && <CareSettings />}
         <Outlet />
-        {!isHome &&
-          !isForm &&
-          (isDetail || pathname === '/calendar' || pathname === '/records') && (
-            <CareCenter compact />
-          )}
+        {!isHome && !isForm && (isDetail || pathname === '/records') && (
+          <CareCenter compact />
+        )}
       </main>
       {!isForm && <BottomNavigation />}
     </div>

@@ -1,6 +1,6 @@
 @reference '../../index.css';
 @layer components {
-  .watering {
+  .watering.surface {
     margin-top: 16px;
     padding: 12px 16px 16px;
     border: 1px solid var(--ui-border);

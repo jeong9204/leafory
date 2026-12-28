@@ -52,6 +52,7 @@ export function careForPlant(
   events: CareEvent[],
   now: Date,
   timerPlant?: string,
+  includeNextCheck = false,
 ) {
   const today = localDateKey(now)
   const items: CareItem[] = []
@@ -78,12 +79,14 @@ export function careForPlant(
         history,
         plan,
       })
-    } else if (
+    }
+    if (
+      (includeNextCheck || history.lastDate !== today) &&
       plan.date &&
       plan.next &&
       plan.days &&
       history.last &&
-      (plan.date <= today || plan.override)
+      (includeNextCheck || plan.date <= today || plan.override)
     ) {
       const status =
         plan.status === 'overdue'

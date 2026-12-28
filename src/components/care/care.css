@@ -275,3 +275,19 @@
     }
   }
 }
+
+.care-custom summary {
+  cursor: pointer;
+  text-align: center;
+  padding: 12px;
+  color: var(--color-forest);
+  font-weight: 600;
+}
+.care-custom input {
+  min-width: 0;
+  max-width: 100%;
+}
+.care-custom button {
+  width: 100%;
+  margin-top: 8px;
+}

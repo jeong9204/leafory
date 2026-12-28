@@ -20,6 +20,7 @@ export interface CalendarRecord {
   memo?: string
   durationMinutes?: number
   href: string
+  source?: CareEvent['lightOccurrence']
 }
 
 /** Read existing metadata only. No photo Blobs, materialized calendar data or writes. */
@@ -42,32 +43,46 @@ export async function loadCalendar(repos: Repositories) {
           memo: entry.content,
           href: `/plants/${plant.id}/diary/${entry.id}`,
         }))
-        return records.concat(
-          events.map((event) => ({
-            id: event.id,
-            plantId: plant.id,
-            plantName: plant.name,
-            kind: event.eventType,
-            date: localDateKey(new Date(event.occurredAt)),
-            occurredAt: event.occurredAt,
-            title: calendarLabels[event.eventType],
-            memo: event.memo,
-            durationMinutes: event.durationMinutes,
-            href: `/plants/${plant.id}/care/${event.id}/edit`,
-          })),
-        )
+        return {
+          events,
+          records: records.concat(
+            events.map((event) => ({
+              id: event.id,
+              plantId: plant.id,
+              plantName: plant.name,
+              kind: event.eventType,
+              date:
+                event.lightOccurrence?.date ??
+                localDateKey(new Date(event.occurredAt)),
+              source: event.lightOccurrence,
+              occurredAt: event.occurredAt,
+              title: calendarLabels[event.eventType],
+              memo: event.memo,
+              durationMinutes: event.durationMinutes,
+              href: `/plants/${plant.id}/care/${event.id}/edit`,
+            })),
+          ),
+        }
       }),
     )
-    const records = groups.flat().sort((a, b) => {
-      const dateOrder = b.date.localeCompare(a.date)
-      if (dateOrder) return dateOrder
-      if (a.occurredAt && b.occurredAt) {
-        const timeOrder = Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
-        if (timeOrder) return timeOrder
-      } else if (a.occurredAt) return -1
-      else if (b.occurredAt) return 1
-      return a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
-    })
-    return { plants, records }
+    const records = groups
+      .flatMap((g) => g.records)
+      .sort((a, b) => {
+        const dateOrder = b.date.localeCompare(a.date)
+        if (dateOrder) return dateOrder
+        if (a.occurredAt && b.occurredAt) {
+          const timeOrder = Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
+          if (timeOrder) return timeOrder
+        } else if (a.occurredAt) return -1
+        else if (b.occurredAt) return 1
+        return a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
+      })
+    return {
+      plants,
+      records,
+      histories: new Map(
+        plants.map((plant, i) => [plant.id, groups[i].events]),
+      ),
+    }
   })
 }
