@@ -91,6 +91,7 @@ function Row({ item, onOpen }: { item: CareItem; onOpen: () => void }) {
         {item.conflict && <small>{item.conflict}</small>}
       </span>
       <span className="care-badge">{careStates[status]}</span>
+      <ChevronRight size={15} aria-hidden="true" />
     </>
   )
   return (
@@ -105,7 +106,6 @@ function Row({ item, onOpen }: { item: CareItem; onOpen: () => void }) {
       ) : (
         <button className="care-row" type="button" onClick={onOpen}>
           {info}
-          <ChevronRight size={14} aria-hidden="true" />
         </button>
       )}
     </li>
@@ -731,7 +731,7 @@ export function CareCenter({
             </p>
           )}
           {!items.length && (
-            <p className="care-empty">오늘 확인할 일정이 없어요.</p>
+            <p className="care-empty">오늘은 확인할 일정이 없어요.</p>
           )}
           {pending.length > 0 && (
             <CareList items={pending.slice(0, 3)} select={select} />

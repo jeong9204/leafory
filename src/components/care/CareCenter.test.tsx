@@ -79,7 +79,7 @@ const list = async () =>
   within(await screen.findByRole('region', { name: '오늘의 식물 관리' }))
 async function settled() {
   const region = await list()
-  await region.findAllByText(/남은 관리|미룬 일정|오늘 완료|오늘 확인할 일정/)
+  await region.findAllByText(/남은 관리|미룬 일정|오늘 완료|오늘은 확인할 일정/)
   return region
 }
 
@@ -424,7 +424,7 @@ it('오늘 완료 후 다음 회차는 캘린더에만 미리 표시하고 미�
 it('빈 홈은 0건 요약과 빈 목록을 생략하고 설정을 유지한다', async () => {
   renderApp(ctx.repos)
   const home = await settled()
-  expect(home.getByText('오늘 확인할 일정이 없어요.')).toBeVisible()
+  expect(home.getByText('오늘은 확인할 일정이 없어요.')).toBeVisible()
   expect(home.queryByText(/0건/)).toBeNull()
   expect(home.queryByRole('list')).toBeNull()
   expect(home.getByRole('link', { name: '관리 알림 설정' })).toHaveAttribute(

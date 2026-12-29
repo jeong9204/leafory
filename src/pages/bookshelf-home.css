@@ -30,22 +30,18 @@
   .pixel-ivy {
     background: url('/pixel/refined/ivy.webp') center top / 64px auto repeat-y;
   }
-  .garden-canopy {
-    display: flow-root;
+  .garden-header {
     position: relative;
     isolation: isolate;
     overflow: clip;
+    padding: calc(6px + env(safe-area-inset-top)) 22px 4px;
+    text-align: center;
     background: radial-gradient(ellipse at 50% 65%, #fff0d6, #ebc9a0);
     border: solid #88502b;
     border-width: 0 7px;
     box-shadow:
       inset 2px 0 #d29b62,
       inset -2px 0 #4a2a1b;
-  }
-  .garden-header {
-    position: relative;
-    padding: calc(6px + env(safe-area-inset-top)) 22px 4px;
-    text-align: center;
   }
   .garden-header-top {
     display: grid;
@@ -528,13 +524,17 @@
     padding: 14px 16px 10px;
     border-radius: 12px 12px 0 0;
   }
+  .bookshelf-home .care-center,
   .garden-journal {
-    margin: 0 16px;
-    padding: 10px 12px 2px;
+    margin-inline: clamp(16px, 6.25%, 24px);
     background: #faebd7;
     border: 1px solid #d6ad7d;
     border-radius: 3px;
     box-shadow: 0 2px 3px #7d4e2720;
+  }
+  .garden-journal {
+    margin-block: 0;
+    padding: 10px 12px 2px;
   }
   .garden-journal > div {
     position: relative;
