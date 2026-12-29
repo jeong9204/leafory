@@ -30,18 +30,22 @@
   .pixel-ivy {
     background: url('/pixel/refined/ivy.webp') center top / 64px auto repeat-y;
   }
-  .garden-header {
+  .garden-canopy {
+    display: flow-root;
     position: relative;
     isolation: isolate;
     overflow: clip;
-    padding: calc(6px + env(safe-area-inset-top)) 22px 4px;
-    text-align: center;
     background: radial-gradient(ellipse at 50% 65%, #fff0d6, #ebc9a0);
     border: solid #88502b;
     border-width: 0 7px;
     box-shadow:
       inset 2px 0 #d29b62,
       inset -2px 0 #4a2a1b;
+  }
+  .garden-header {
+    position: relative;
+    padding: calc(6px + env(safe-area-inset-top)) 22px 4px;
+    text-align: center;
   }
   .garden-header-top {
     display: grid;

@@ -44,38 +44,40 @@ export function HomePage() {
   const { views, records, weekCount } = result.data
   return (
     <div className="bookshelf-home">
-      <header className="garden-header">
+      <div className="garden-canopy">
         <PixelDecoration art="ivy" className="header-ivy" />
         <PixelDecoration art="ivy" className="header-ivy right" />
-        <PixelDecoration art="frame" className="header-frame" />
-        <PixelDecoration art="lamp" className="header-lamp" />
-        <div className="garden-header-top">
-          <span className="garden-wordmark">LEAFORY</span>
-          <time dateTime={today}>{fullDate(today)}</time>
-          <Link to="/backup" aria-label="백업 관리">
-            <Archive aria-hidden="true" />
-          </Link>
-        </div>
-        <p className="garden-eyebrow">A LITTLE GREEN, A LITTLE JOY</p>
-        <h1>
-          <Sprout aria-hidden="true" />
-          나의 작은 정원
-          <Sprout aria-hidden="true" />
-        </h1>
-        <p className="garden-greeting">오늘도, 식물이 있는 하루</p>
-        <div className="garden-summary" aria-label="나의 정원 요약">
-          <a href="#my-plants" aria-label={`함께하는 식물 ${views.length}`}>
+        <header className="garden-header">
+          <PixelDecoration art="frame" className="header-frame" />
+          <PixelDecoration art="lamp" className="header-lamp" />
+          <div className="garden-header-top">
+            <span className="garden-wordmark">LEAFORY</span>
+            <time dateTime={today}>{fullDate(today)}</time>
+            <Link to="/backup" aria-label="백업 관리">
+              <Archive aria-hidden="true" />
+            </Link>
+          </div>
+          <p className="garden-eyebrow">A LITTLE GREEN, A LITTLE JOY</p>
+          <h1>
             <Sprout aria-hidden="true" />
-            함께하는 식물 <strong>{views.length}</strong>
-          </a>
-          <span aria-hidden="true">·</span>
-          <Link to="/records" aria-label={`이번 주 기록 ${weekCount}`}>
-            <NotebookText aria-hidden="true" />
-            이번 주 기록 <strong>{weekCount}</strong>
-          </Link>
-        </div>
-      </header>
-      <CareCenter />
+            나의 작은 정원
+            <Sprout aria-hidden="true" />
+          </h1>
+          <p className="garden-greeting">오늘도, 식물이 있는 하루</p>
+          <div className="garden-summary" aria-label="나의 정원 요약">
+            <a href="#my-plants" aria-label={`함께하는 식물 ${views.length}`}>
+              <Sprout aria-hidden="true" />
+              함께하는 식물 <strong>{views.length}</strong>
+            </a>
+            <span aria-hidden="true">·</span>
+            <Link to="/records" aria-label={`이번 주 기록 ${weekCount}`}>
+              <NotebookText aria-hidden="true" />
+              이번 주 기록 <strong>{weekCount}</strong>
+            </Link>
+          </div>
+        </header>
+        <CareCenter />
+      </div>
       <section
         id="my-plants"
         aria-labelledby="plants-heading"
