@@ -134,7 +134,7 @@ describe('사진 일기 UI', () => {
     fireEvent.submit(screen.getByRole('form'))
     expect(spy).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: '저장 중…' })).toBeDisabled()
-    const update = await screen.findByRole('button', { name: '업데이트 적용' })
+    const update = await screen.findByRole('button', { name: '지금 업데이트' })
     expect(update).toBeDisabled()
     fireEvent.click(update)
     expect(activate).not.toHaveBeenCalled()

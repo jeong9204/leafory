@@ -36,6 +36,21 @@ function timeOf(i: CareItem) {
     String(time.getMinutes()).padStart(2, '0')
   )
 }
+function rowTime(item: CareItem) {
+  const { slot } = item
+  if (!slot) return titles[item.kind] + ' · ' + timeOf(item)
+  const date = slot.date === localDateKey() ? '' : slot.date + ' · '
+  const overnight = localDateKey(slot.end) !== slot.date ? '다음 날 ' : ''
+  return (
+    '식물등 · ' +
+    date +
+    slot.start.toTimeString().slice(0, 5) +
+    ' ~ ' +
+    overnight +
+    slot.end.toTimeString().slice(0, 5)
+  )
+}
+
 function Portrait({ item }: { item: CareItem }) {
   return (
     <img
@@ -50,24 +65,17 @@ function Portrait({ item }: { item: CareItem }) {
   )
 }
 function Row({ item, onOpen }: { item: CareItem; onOpen: () => void }) {
-  const { status, slot, record } = item
+  const { status, record } = item
   const Icon = item.kind === 'water' ? Droplets : Sun
   const info = (
     <>
       <Portrait item={item} />
       <span className="care-copy">
-        <strong>{item.plant.name}</strong>
+        <strong title={item.plant.name}>{item.plant.name}</strong>
         <span>
           <Icon aria-hidden="true" size={14} />
-          {titles[item.kind]} · {timeOf(item)}
+          {rowTime(item)}
         </span>
-        {item.kind === 'water' && item.plan?.elapsed !== undefined && (
-          <small>
-            마지막 물주기 ·{' '}
-            {item.plan.elapsed === 0 ? '오늘' : item.plan.elapsed + '일 전'}
-          </small>
-        )}
-        {slot && <small>{slotLabel(slot)}</small>}
         {item.backlog && <small>여러 회차 · 오래된 순으로 확인</small>}
         {record && !record.lightOccurrence && item.kind === 'finish' && (
           <small>직접 기록 · {durationLabel(record.durationMinutes!)}</small>
@@ -648,6 +656,7 @@ export function CareCenter({
   const pending = items.filter(
     (i) => !['completed', 'snoozed', 'skipped', 'paused'].includes(i.status),
   )
+  const needsCheck = pending.filter(important).length
   const completed = items.filter((i) => i.status === 'completed')
   const other = items.filter((i) =>
     ['snoozed', 'skipped', 'paused'].includes(i.status),
@@ -713,13 +722,20 @@ export function CareCenter({
         </button>
       ) : (
         <>
-          <p className="care-count">
-            남은 관리 {pending.length}건 · 확인 필요{' '}
-            {pending.filter(important).length}건 · 오늘 완료 {completed.length}
-            건
-          </p>
-          {!items.length && <p>오늘 확인할 일정이 없어요.</p>}
-          <CareList items={pending.slice(0, 3)} select={select} />
+          {pending.length > 0 && (
+            <p className="care-count">
+              남은 관리 {pending.length}건
+              {needsCheck > 0 && needsCheck < pending.length && (
+                <> · 확인 필요 {needsCheck}건</>
+              )}
+            </p>
+          )}
+          {!items.length && (
+            <p className="care-empty">오늘 확인할 일정이 없어요.</p>
+          )}
+          {pending.length > 0 && (
+            <CareList items={pending.slice(0, 3)} select={select} />
+          )}
           {pending.length > 3 && (
             <details>
               <summary>남은 관리 {pending.length - 3}건 더 보기</summary>
@@ -734,7 +750,7 @@ export function CareCenter({
           )}
           {completed.length > 0 && (
             <details>
-              <summary>오늘 완료한 관리 {completed.length}건</summary>
+              <summary>오늘 완료 {completed.length}건</summary>
               <CareList items={completed} select={select} />
             </details>
           )}

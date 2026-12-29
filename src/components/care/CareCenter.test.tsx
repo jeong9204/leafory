@@ -79,7 +79,7 @@ const list = async () =>
   within(await screen.findByRole('region', { name: '오늘의 식물 관리' }))
 async function settled() {
   const region = await list()
-  await region.findByText(/남은 관리/)
+  await region.findAllByText(/남은 관리|미룬 일정|오늘 완료|오늘 확인할 일정/)
   return region
 }
 
@@ -419,4 +419,56 @@ it('오늘 완료 후 다음 회차는 캘린더에만 미리 표시하고 미�
   expect(screen.queryByText('물주기 완료')).toBeNull()
   expect(screen.queryByText('내일 다시 알려줘')).toBeNull()
   expect(await ctx.repos.careEvents.listByPlant(p.id)).toHaveLength(2)
+})
+
+it('빈 홈은 0건 요약과 빈 목록을 생략하고 설정을 유지한다', async () => {
+  renderApp(ctx.repos)
+  const home = await settled()
+  expect(home.getByText('오늘 확인할 일정이 없어요.')).toBeVisible()
+  expect(home.queryByText(/0건/)).toBeNull()
+  expect(home.queryByRole('list')).toBeNull()
+  expect(home.getByRole('link', { name: '관리 알림 설정' })).toHaveAttribute(
+    'href',
+    '/settings',
+  )
+})
+it('같은 날 식물등 시간대는 한 번만 표시하고 물주기와 구분한다', async () => {
+  saveOptions({ ...defaults, light: false, water: false })
+  const p = await lamp()
+  await ctx.repos.plants.update(p.id, {
+    lightSchedule: { ...p.lightSchedule!, start: '08:30', end: '16:30' },
+  })
+  await water('합성 바질', '15:00')
+  renderApp(ctx.repos)
+  const home = await settled()
+  expect(home.getByText('남은 관리 2건 · 확인 필요 1건')).toBeVisible()
+  expect(home.getByText('식물등 · 08:30 ~ 16:30')).toBeVisible()
+  expect(home.queryByText(/2026-07-11|0건|식물등 시작 ·/)).toBeNull()
+  expect(home.getByText('물주기 · 15:00')).toBeVisible()
+})
+it('이전 날짜의 확인 대기는 시작 날짜를 남기고 남은 일정 세 건만 먼저 연다', async () => {
+  saveOptions({ ...defaults, light: false, water: false })
+  const p = await lamp()
+  await ctx.repos.plants.update(p.id, {
+    lightSchedule: {
+      ...p.lightSchedule!,
+      from: shiftDate(today, -1),
+      start: '22:30',
+      end: '06:00',
+    },
+  })
+  for (let i = 0; i < 3; i++) await water('합성 바질' + i, '19:00')
+  renderApp(ctx.repos)
+  const region = await settled()
+  expect(
+    region.getByText(/식물등 · 2026-07-10 · 22:30 ~ 다음 날 06:00/),
+  ).toBeVisible()
+  expect(region.getByText('남은 관리 5건 · 확인 필요 1건')).toBeVisible()
+  expect(
+    region
+      .getAllByRole('listitem')
+      .filter((el) => !el.closest('details:not([open])')),
+  ).toHaveLength(3)
+  await user.click(region.getByText('남은 관리 2건 더 보기'))
+  expect(region.getAllByRole('listitem')).toHaveLength(5)
 })

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import '../components/care/care.css'
 import './pwa.css'
 
 type CheckState =
@@ -92,6 +94,98 @@ function supported() {
     !native &&
     window.isSecureContext &&
     'serviceWorker' in navigator
+  )
+}
+
+function UpdateDialog({
+  canUpdate,
+  applying,
+  error,
+  apply,
+  dismiss,
+}: {
+  canUpdate: boolean
+  applying: boolean
+  error: string
+  apply: () => void
+  dismiss: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = dialog.current!
+    const reveal = () => {
+      const blocked = document.querySelector(
+        'dialog[open]:not(.pwa-update-dialog),[aria-modal="true"]:not(.pwa-update-dialog)',
+      )
+      if (blocked) {
+        if (el.open) el.close()
+        return
+      }
+      if (el.open) return
+      el.showModal()
+      el.querySelector('button')?.focus({ preventScroll: true })
+    }
+    // Yield to an editor, restore confirmation or care dialog without consuming dismissal.
+    const observer = new MutationObserver(reveal)
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open', 'aria-modal'],
+    })
+    reveal()
+    return () => {
+      observer.disconnect()
+      if (el.open) el.close()
+    }
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className="care-modal pwa-update-dialog"
+      aria-labelledby="update-name"
+      aria-describedby="update-desc"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!applying) dismiss()
+      }}
+    >
+      <button
+        type="button"
+        className="care-close"
+        aria-label="업데이트 안내 닫기"
+        disabled={applying}
+        onClick={dismiss}
+      >
+        <X size={20} aria-hidden="true" />
+      </button>
+      <img src="/icons/icon-192.png" alt="" width={54} height={54} />
+      <h2 id="update-name">새로운 Leafory가 준비됐어요!</h2>
+      <p id="update-desc">새로운 기능과 개선 사항을 만나보세요.</p>
+      <p className="pwa-release">현재 버전 v{__APP_VERSION__}</p>
+      {!canUpdate && (
+        <p>작성 내용을 저장하고 이 화면을 나온 뒤 업데이트해 주세요.</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="pwa-update-choices">
+        <button
+          type="button"
+          className="primary-button"
+          disabled={!canUpdate || applying}
+          onClick={apply}
+        >
+          {applying ? '업데이트 중…' : '지금 업데이트'}
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={applying}
+          onClick={dismiss}
+        >
+          나중에 할게요
+        </button>
+      </div>
+    </dialog>
   )
 }
 
@@ -255,7 +349,10 @@ export function PwaStatus({
     }
   }, [check])
   const safe = () =>
-    canUpdate && !document.querySelector('[aria-busy="true"], dialog[open]')
+    canUpdate &&
+    !document.querySelector(
+      '[aria-busy="true"], dialog[open]:not(.pwa-update-dialog)',
+    )
   const apply = () => {
     if (!safe()) {
       setError('작업을 마친 뒤 업데이트해 주세요.')
@@ -285,15 +382,21 @@ export function PwaStatus({
     failed: '업데이트 확인에 실패했어요.',
     unsupported: '업데이트 확인을 지원하지 않는 환경이에요.',
   }
-  const showBanner =
-    (!online || ((waiting || changed) && !dismissed) || error) && !showInfo
+  const prompt = Boolean((waiting || changed) && !dismissed && !showInfo)
+  const showBanner = (!online || prompt || error) && !showInfo
   if (!showInfo && !showBanner) return null
   return (
     <aside
       data-update-prompt={
         (waiting || changed) && !dismissed ? 'true' : undefined
       }
-      className={showInfo ? 'pwa-status pwa-app-info' : 'pwa-status'}
+      className={
+        showInfo
+          ? 'pwa-status pwa-app-info'
+          : prompt && online
+            ? undefined
+            : 'pwa-status'
+      }
       aria-label={showInfo ? '앱 정보' : '앱 연결 및 업데이트'}
     >
       {showInfo && (
@@ -359,7 +462,16 @@ export function PwaStatus({
             : '오프라인이에요. 아직 준비되지 않은 화면은 열리지 않을 수 있어요. 인터넷 연결 후 다시 열어 주세요.'}
         </p>
       )}
-      {(waiting || changed) && (!dismissed || showInfo) && (
+      {prompt && (
+        <UpdateDialog
+          canUpdate={canUpdate}
+          applying={applying}
+          error={error}
+          apply={apply}
+          dismiss={() => setDismissed(true)}
+        />
+      )}
+      {(waiting || changed) && showInfo && (
         <div>
           <p>
             새로운 Leafory가 준비됐어요! 새로운 기능과 개선 사항을 만나보세요.
@@ -374,14 +486,9 @@ export function PwaStatus({
           >
             {applying ? '업데이트 중…' : '업데이트 적용'}
           </button>
-          {!showInfo && (
-            <button type="button" onClick={() => setDismissed(true)}>
-              나중에 할게요
-            </button>
-          )}
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {!prompt && error && <p role="alert">{error}</p>}
     </aside>
   )
 }

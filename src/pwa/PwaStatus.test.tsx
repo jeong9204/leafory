@@ -37,7 +37,7 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
   it('작성 화면에서는 업데이트 적용을 막아 작성 중인 내용을 보호한다', async () => {
     render(<PwaStatus canUpdate={false} />)
     expect(
-      await screen.findByRole('button', { name: '업데이트 적용' }),
+      await screen.findByRole('button', { name: '지금 업데이트' }),
     ).toBeDisabled()
     expect(screen.getByText(/작성 내용을 저장/)).toBeInTheDocument()
     expect(postMessage).not.toHaveBeenCalled()
@@ -46,7 +46,7 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
     const user = userEvent.setup()
     render(<PwaStatus canUpdate />)
     await user.click(
-      await screen.findByRole('button', { name: '업데이트 적용' }),
+      await screen.findByRole('button', { name: '지금 업데이트' }),
     )
     expect(postMessage).toHaveBeenCalledWith({ type: 'ACTIVATE_UPDATE' })
     act(() => {
@@ -55,7 +55,7 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
       )
     })
     expect(screen.getByRole('alert')).toHaveTextContent('다른 Leafory 창')
-    expect(screen.getByRole('button', { name: '업데이트 적용' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '지금 업데이트' })).toBeEnabled()
   })
   it('오프라인에서는 로컬 기능과 외부 출처·업데이트 제한을 안내한다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
@@ -197,7 +197,7 @@ describe('앱 정보와 수동 업데이트 확인', () => {
       </>,
     )
     await user.click(
-      await screen.findByRole('button', { name: '업데이트 적용' }),
+      await screen.findByRole('button', { name: '지금 업데이트' }),
     )
     expect(postMessage).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('작업을 마친 뒤')
@@ -209,7 +209,7 @@ describe('앱 정보와 수동 업데이트 확인', () => {
       await screen.findByRole('button', { name: '나중에 할게요' }),
     )
     expect(
-      screen.queryByRole('button', { name: '업데이트 적용' }),
+      screen.queryByRole('button', { name: '지금 업데이트' }),
     ).not.toBeInTheDocument()
     view.rerender(<PwaStatus canUpdate showInfo />)
     expect(
@@ -225,4 +225,45 @@ it('네이티브 환경에서는 웹 서비스 워커를 등록하지 않는다'
     screen.getByText('업데이트 확인을 지원하지 않는 환경이에요.'),
   ).toBeInTheDocument()
   expect(container.register).not.toHaveBeenCalled()
+})
+
+it('모달은 현재 버전만 확실하면 현재 버전만 표시하며 닫기로 적용을 취소한다', async () => {
+  const user = userEvent.setup()
+  render(<PwaStatus canUpdate />)
+  const dlg = await screen.findByRole('dialog', {
+    name: '새로운 Leafory가 준비됐어요!',
+  })
+  const ui = within(dlg)
+  expect(ui.getByText('새로운 기능과 개선 사항을 만나보세요.')).toBeVisible()
+  expect(ui.getByText('현재 버전 v' + __APP_VERSION__)).toBeVisible()
+  expect(dlg.textContent?.match(/v[0-9]+[.][0-9]+[.][0-9]+/g)).toEqual([
+    'v' + __APP_VERSION__,
+  ])
+  const close = ui.getByRole('button', { name: '업데이트 안내 닫기' })
+  expect(close).toHaveFocus()
+  await user.click(close)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.querySelector('[data-update-prompt]')).toBeNull()
+  expect(postMessage).not.toHaveBeenCalled()
+})
+it('앞선 관리 알림이 닫히길 기다리고 Esc가 적용 요청을 보내지 않는다', async () => {
+  const busy = document.createElement('dialog')
+  document.body.append(busy)
+  busy.showModal()
+  try {
+    render(<PwaStatus canUpdate />)
+    await waitFor(() =>
+      expect(document.querySelector('[data-update-prompt]')).not.toBeNull(),
+    )
+    expect(screen.queryByRole('dialog', { name: /Leafory/ })).toBeNull()
+    busy.close()
+    const d = await screen.findByRole('dialog', { name: /Leafory/ })
+    act(() => {
+      d.dispatchEvent(new Event('cancel', { cancelable: true }))
+    })
+    expect(screen.queryByRole('dialog', { name: /Leafory/ })).toBeNull()
+    expect(postMessage).not.toHaveBeenCalled()
+  } finally {
+    busy.remove()
+  }
 })
