@@ -30,11 +30,18 @@
   .pixel-ivy {
     background: url('/pixel/refined/ivy.webp') center top / 64px auto repeat-y;
   }
+  /* Keep the entire illustrated header below the status bar, including absolute sprites. */
+  .bookshelf-home::before {
+    content: '';
+    display: block;
+    height: env(safe-area-inset-top, 0px);
+    background: linear-gradient(var(--color-cream), #ebc9a0);
+  }
   .garden-header {
     position: relative;
     isolation: isolate;
     overflow: clip;
-    padding: calc(6px + env(safe-area-inset-top)) 22px 4px;
+    padding: 6px 22px 4px;
     text-align: center;
     background: radial-gradient(ellipse at 50% 65%, #fff0d6, #ebc9a0);
     border: solid #88502b;

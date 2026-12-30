@@ -161,7 +161,7 @@ function UpdateDialog({
       </button>
       <img src="/icons/icon-192.png" alt="" width={54} height={54} />
       <h2 id="update-name">새로운 Leafory가 준비됐어요!</h2>
-      <p id="update-desc">새로운 기능과 개선 사항을 만나보세요.</p>
+      <p id="update-desc">더 편리해진 나의 작은 정원을 만나보세요.</p>
       <p className="pwa-release">현재 버전 v{__APP_VERSION__}</p>
       {!canUpdate && (
         <p>작성 내용을 저장하고 이 화면을 나온 뒤 업데이트해 주세요.</p>
@@ -474,7 +474,8 @@ export function PwaStatus({
       {(waiting || changed) && showInfo && (
         <div>
           <p>
-            새로운 Leafory가 준비됐어요! 새로운 기능과 개선 사항을 만나보세요.
+            새로운 Leafory가 준비됐어요! 더 편리해진 나의 작은 정원을
+            만나보세요.
           </p>
           {!canUpdate && (
             <p>작성 내용을 저장하고 이 화면을 나온 뒤 업데이트해 주세요.</p>

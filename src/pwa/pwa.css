@@ -170,14 +170,19 @@
     overflow: hidden;
     overscroll-behavior: none;
   }
+  .pwa-update-dialog::backdrop {
+    background: rgb(45 30 18 / 46%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .care-modal.pwa-update-dialog {
     position: fixed;
     inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     width: min(
-      358px,
+      360px,
       calc(
-        100% - 32px - env(safe-area-inset-left, 0px) -
+        100% - 48px - env(safe-area-inset-left, 0px) -
           env(safe-area-inset-right, 0px)
       )
     );
@@ -185,7 +190,12 @@
       100dvh - 32px - env(safe-area-inset-top, 0px) -
         env(safe-area-inset-bottom, 0px)
     );
-    padding: 26px 20px 20px;
+    padding: 28px clamp(14px, 5vw, 22px) 20px;
+    color: var(--ui-wood);
+    background: #fcf1db;
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    box-shadow: 0 4px 0 rgb(70 36 16 / 14%);
     margin: auto;
     text-align: center;
     line-height: 1.55;
@@ -208,9 +218,16 @@
     border-radius: 14px;
   }
   .pwa-update-dialog h2 {
+    color: var(--ui-ink);
     font-size: clamp(17px, 4.8vw, 20px);
+    letter-spacing: -0.035em;
     text-wrap: balance;
     line-height: 1.45;
+  }
+  .pwa-update-dialog #update-desc {
+    font-size: 14px;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
   .pwa-update-dialog .pwa-release {
     font-size: 12px;
@@ -225,11 +242,15 @@
   .pwa-update-dialog .pwa-update-choices button {
     margin: 0;
     min-height: 48px;
-    border-radius: 14px;
+    border-radius: 12px;
+  }
+  .pwa-update-dialog .primary-button {
+    background: var(--color-forest);
+    color: white;
   }
   .pwa-update-dialog .secondary-button {
     border: 1px solid var(--ui-border);
     color: var(--ui-wood);
-    background: var(--ui-surface);
+    background: var(--ui-cream);
   }
 }

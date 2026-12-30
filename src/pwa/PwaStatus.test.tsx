@@ -49,6 +49,13 @@ describe('PWA 연결 및 안전한 업데이트 안내', () => {
       await screen.findByRole('button', { name: '지금 업데이트' }),
     )
     expect(postMessage).toHaveBeenCalledWith({ type: 'ACTIVATE_UPDATE' })
+    for (const name of [
+      '업데이트 중…',
+      '나중에 할게요',
+      '업데이트 안내 닫기',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+    }
     act(() => {
       container.dispatchEvent(
         new MessageEvent('message', { data: { type: 'UPDATE_BLOCKED' } }),
@@ -234,7 +241,7 @@ it('모달은 현재 버전만 확실하면 현재 버전만 표시하며 닫기
     name: '새로운 Leafory가 준비됐어요!',
   })
   const ui = within(dlg)
-  expect(ui.getByText('새로운 기능과 개선 사항을 만나보세요.')).toBeVisible()
+  expect(ui.getByText('더 편리해진 나의 작은 정원을 만나보세요.')).toBeVisible()
   expect(ui.getByText('현재 버전 v' + __APP_VERSION__)).toBeVisible()
   expect(dlg.textContent?.match(/v[0-9]+[.][0-9]+[.][0-9]+/g)).toEqual([
     'v' + __APP_VERSION__,
