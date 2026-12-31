@@ -44,7 +44,6 @@ export function HomePage() {
   const { views, records, weekCount } = result.data
   return (
     <div className="bookshelf-home">
-      <div className="garden-scroll-edge" aria-hidden="true" />
       <header className="garden-header">
         <PixelDecoration art="ivy" className="header-ivy" />
         <PixelDecoration art="ivy" className="header-ivy right" />

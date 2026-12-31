@@ -30,6 +30,7 @@
     outline-offset: 3px;
   }
   .pwa-status.pwa-app-info {
+    margin-top: max(12px, env(safe-area-inset-top, 0px));
     display: grid;
     gap: 16px;
     padding: 16px;

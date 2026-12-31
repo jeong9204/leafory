@@ -1,7 +1,7 @@
 import { CareSettings } from '../components/care/CareSettings'
 import { CareCenter } from '../components/care/CareCenter'
 import { Link, Outlet, useLocation, useMatch } from 'react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { PwaStatus } from '../pwa/PwaStatus'
 import { BottomNavigation } from '../components/BottomNavigation'
 
@@ -25,6 +25,23 @@ export function AppLayout() {
     }
   }, [])
   const isHome = pathname === '/'
+  useLayoutEffect(() => {
+    if (isHome) return
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )
+    if (!meta) return
+    // Read the same CSS token as the fixed edge before the new route paints.
+    const color = getComputedStyle(document.documentElement)
+      .getPropertyValue('--pwa-top')
+      .trim()
+    if (!color) return
+    const homeColor = meta.content
+    meta.content = color
+    return () => {
+      meta.content = homeColor
+    }
+  }, [isHome])
   const isDetail =
     Boolean(useMatch('/plants/:id')) && pathname !== '/plants/new'
   const isEdit = Boolean(useMatch('/plants/:id/edit'))
@@ -46,6 +63,7 @@ export function AppLayout() {
     <div
       className={`app-shell ${isHome ? '' : 'subpage-shell'} ${isForm ? 'form-shell' : ''}`}
     >
+      <div className="pwa-scroll-edge" aria-hidden="true" />
       <a href="#main-content" className="skip-link">
         본문으로 건너뛰기
       </a>

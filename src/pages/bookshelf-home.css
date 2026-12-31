@@ -10,7 +10,7 @@
     /* Sampled from the final reference; see docs/phase-11-final-design.md. */
     --garden-ink: #43200b;
     --garden-cream: #f9ead7;
-    --garden-beige: #ebd4b7;
+    --garden-beige: var(--ui-beige);
     --garden-wood: #5e3116;
     --garden-rail: #9e5c2f;
     --garden-green: #466242;
@@ -35,27 +35,7 @@
     content: '';
     display: block;
     height: env(safe-area-inset-top, 0px);
-    background: linear-gradient(var(--color-cream), #ebc9a0);
-  }
-  .garden-scroll-edge {
-    display: none;
-  }
-  @media (display-mode: standalone) {
-    @supports (-webkit-touch-callout: none) and (background-clip: text) {
-      /* WebKit samples a fixed top box taller than 10px (webkit.org/b/294805).
-         Clip its fill to empty text so even a zero inset leaves the ivy visible.
-         Only ::before above reserves space for the status bar. */
-      .garden-scroll-edge {
-        display: block;
-        position: fixed;
-        inset: 0 0 auto;
-        height: 12px;
-        z-index: 4;
-        pointer-events: none;
-        background-color: #f7f4eb;
-        background-clip: text;
-      }
-    }
+    background: linear-gradient(var(--ui-beige), #ebc9a0);
   }
   .garden-header {
     position: relative;

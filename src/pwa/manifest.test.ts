@@ -11,7 +11,8 @@ describe('Leafory 설치 메타데이터', () => {
       start_url: '/',
       scope: '/',
       display: 'standalone',
-      theme_color: '#F7F4EB',
+      theme_color: '#EBD4B7',
+      background_color: '#EBD4B7',
     })
   })
   it('192/512 일반 및 maskable PNG와 iOS 아이콘의 실제 크기가 맞는다', () => {
@@ -35,6 +36,12 @@ describe('Leafory 설치 메타데이터', () => {
   })
   it('같은 출처 Manifest를 인증 세션과 함께 요청하고 Apple touch icon을 연결한다', () => {
     const html = readFileSync('index.html', 'utf8')
+    expect(html).toContain(
+      `name="theme-color" content="${manifest.theme_color}"`,
+    )
+    expect(html).toContain(
+      'name="apple-mobile-web-app-status-bar-style" content="default"',
+    )
     const link = html.match(/<link\s[^>]*rel="manifest"[^>]*>/)?.[0]
     expect(link).toContain('href="/manifest.webmanifest"')
     expect(link).toContain('crossorigin="use-credentials"')
